@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Users, Plus, KeyRound, Share2, Copy, Check, Trash2, ShieldAlert } from 'lucide-react';
+import { Users, Plus, KeyRound, Share2, Copy, Check, Trash2, ShieldAlert, ImagePlus } from 'lucide-react';
 
 export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUrl, limpiarCodigoUrl }) {
   const [equipos, setEquipos] = useState([]);
   const [miembros, setMiembros] = useState([]);
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [tagNuevo, setTagNuevo] = useState('');
-  const [juegoNuevo, setJuegoNuevo] = useState('Valorant Mobile');
+  const [juegoNuevo, setJuegoNuevo] = useState('Mobile Legends');
+  const [logoBase64, setLogoBase64] = useState('');
   const [codigoUnirse, setCodigoUnirse] = useState(codigoInvitacionUrl || '');
   const [copiado, setCopiado] = useState(false);
   const [cargando, setCargando] = useState(false);
@@ -28,6 +29,29 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
     setMiembros(mb || []);
   }
 
+  function manejarArchivoLogo(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxSide = 256;
+        let w = img.width, h = img.height;
+        if (w > h) { if (w > maxSide) { h *= maxSide / w; w = maxSide; } }
+        else { if (h > maxSide) { w *= maxSide / h; h = maxSide; } }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        setLogoBase64(canvas.toDataURL('image/png'));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleCrearEquipo(e) {
     e.preventDefault();
     if (!usuario || !perfilActual) return alert('Debes iniciar sesion primero');
@@ -38,6 +62,7 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
       nombre: nombreNuevo.trim(),
       tag: tagNuevo.trim().toUpperCase() || nombreNuevo.trim().slice(0, 3).toUpperCase(),
       juego_principal: juegoNuevo,
+      logo_url: logoBase64 || null,
       capitan_id: usuario.id,
       capitan_gamertag: perfilActual.gamertag
     }]).select();
@@ -51,6 +76,7 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
       }]);
       setNombreNuevo('');
       setTagNuevo('');
+      setLogoBase64('');
       cargarEquipos();
     } else {
       alert('Error al crear equipo: ' + error?.message);
@@ -75,13 +101,13 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
       setCodigoUnirse('');
       cargarEquipos();
     } else {
-      alert('Ya perteneces a este equipo o hubo un error.');
+      alert('Ya perteneces a este equipo.');
     }
   }
 
   async function handleUnirseSubmit(e) {
     e.preventDefault();
-    if (!usuario || !perfilActual) return alert('Inicia sesion o create una cuenta primero');
+    if (!usuario || !perfilActual) return alert('Inicia sesion primero');
     if (!codigoUnirse.trim()) return;
     await unirsePorCodigoDirecto(codigoUnirse);
   }
@@ -101,7 +127,7 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
   function compartirWhatsApp(eq) {
     const urlInvitacion = window.location.origin + '/?equipo=' + eq.codigo;
     const texto = `Unete a mi equipo *${eq.nombre}* en DALEPLAYGO!\n\n1. Entra con este enlace: ${urlInvitacion}\n2. O ingresa el codigo unico: *${eq.codigo}*`;
-    window.open('https://wa.me' + encodeURIComponent(texto), '_blank');
+    window.open('https://whatsapp.com' + encodeURIComponent(texto), '_blank');
   }
 
   function copiarCodigo(cod) {
@@ -117,7 +143,7 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
       {!usuario && (
         <div className="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-4 flex items-center gap-3 text-xs text-amber-200">
           <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0" />
-          <span>Inicia sesion arriba para <b>crear tu equipo</b> o <b>unirte con codigo de 6 digitos</b>.</span>
+          <span>Inicia sesion arriba para <b>crear tu equipo con logo PNG</b> o <b>unirte con codigo de 6 digitos</b>.</span>
         </div>
       )}
 
@@ -126,7 +152,22 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
           <h3 className="font-black text-lg flex items-center gap-2 text-white">
             <Plus className="w-5 h-5 text-[#00F0FF]" /> Crear Nuevo Equipo
           </h3>
-          <p className="text-xs text-gray-400">Genera un codigo unico de 6 digitos (ej. 000001) para invitar a tu escuadra.</p>
+
+          <div className="flex items-center gap-4 bg-[#07090F] p-3 rounded-2xl border border-white/10">
+            <div className="w-16 h-16 rounded-2xl bg-[#131822] border border-cyan-500/30 flex items-center justify-center overflow-hidden shrink-0">
+              {logoBase64 ? (
+                <img src={logoBase64} alt="Logo" className="w-full h-full object-contain p-1" />
+              ) : (
+                <ImagePlus className="w-6 h-6 text-gray-500" />
+              )}
+            </div>
+            <div className="flex-1">
+              <label className="block text-xs font-bold text-white mb-1">Logo del Equipo (PNG)</label>
+              <input type="file" accept="image/png,image/*" onChange={manejarArchivoLogo} className="text-xs text-gray-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-cyan-500/20 file:text-[#00F0FF] file:font-bold" />
+              <p className="text-[10px] text-gray-500 mt-1">Se ajusta automaticamente sin deformarse.</p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
               <label className="block text-[11px] text-gray-400 mb-1">Nombre del Equipo</label>
@@ -137,6 +178,7 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
               <input maxLength={5} placeholder="S8" value={tagNuevo} onChange={e => setTagNuevo(e.target.value)} className="w-full bg-[#07090F] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white uppercase" />
             </div>
           </div>
+
           <div>
             <label className="block text-[11px] text-gray-400 mb-1">Juego Principal</label>
             <select value={juegoNuevo} onChange={e => setJuegoNuevo(e.target.value)} className="w-full bg-[#07090F] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white">
@@ -177,12 +219,21 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
             return (
               <div key={eq.id} className="bg-[#0F1522] border border-white/10 rounded-3xl p-5 space-y-4 shadow-xl">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-[#00F0FF] font-black text-xs">[{eq.tag}]</span>
-                      <h4 className="font-black text-xl text-white">{eq.nombre}</h4>
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#07090F] border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                      {eq.logo_url ? (
+                        <img src={eq.logo_url} alt={eq.nombre} className="w-full h-full object-contain p-1" />
+                      ) : (
+                        <span className="font-black text-xs text-[#00F0FF]">{eq.tag}</span>
+                      )}
                     </div>
-                    <p className="text-xs text-gray-400 mt-0.5">{eq.juego_principal} • Capitan: {eq.capitan_gamertag}</p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-[#00F0FF] font-black text-xs">[{eq.tag}]</span>
+                        <h4 className="font-black text-xl text-white">{eq.nombre}</h4>
+                      </div>
+                      <p className="text-xs text-gray-400 mt-0.5">{eq.juego_principal} • Capitan: {eq.capitan_gamertag}</p>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -230,4 +281,3 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
     </div>
   );
 }
-
