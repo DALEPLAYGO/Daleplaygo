@@ -1,13 +1,15 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { X, Phone } from 'lucide-react';
 
 export function Modales({
-  JUEGOS,
+  JUEGOS, perfilActual,
   modalCrear, setModalCrear, nuevoEvento, setNuevoEvento, handleCrearEvento,
-  modalInscribir, setModalInscribir, nombreEquipo, setNombreEquipo, handleInscribir,
+  modalInscribir, setModalInscribir, nombreEquipo, setNombreEquipo, telefonoEquipo, setTelefonoEquipo, handleInscribir,
   modalPartido, setModalPartido, nuevoPartido, setNuevoPartido, handleCrearPartido,
   participantesLigaActual
 }) {
+  const prefijo = perfilActual?.codigo_pais || '+569';
+
   return (
     <>
       {modalCrear && (
@@ -75,6 +77,14 @@ export function Modales({
             <div>
               <label className="block text-xs text-gray-400 mb-1">Nombre del Equipo o Jugador</label>
               <input required placeholder="Ej. Team Chile Esports" value={nombreEquipo} onChange={e => setNombreEquipo(e.target.value)} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1 flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-[#00F0FF]" /> WhatsApp de Contacto ({perfilActual?.pais || 'Chile'})</label>
+              <div className="flex items-center bg-[#0B0E14] border border-[#2A3447] rounded-xl overflow-hidden">
+                <span className="px-3.5 py-2.5 bg-[#1E2634] text-[#00F0FF] font-black text-sm select-none">{prefijo}</span>
+                <input required type="tel" placeholder="12345678" value={telefonoEquipo} onChange={e => setTelefonoEquipo(e.target.value)} className="w-full bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none" />
+              </div>
+              <p className="text-[11px] text-gray-500 mt-1">Solo visible para el organizador y administrador del torneo.</p>
             </div>
             <button type="submit" className="w-full py-3 rounded-xl bg-[#00F0FF] text-[#0B0E14] font-black text-sm">Confirmar Inscripcion</button>
           </form>
