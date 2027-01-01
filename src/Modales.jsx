@@ -2,9 +2,9 @@ import React from 'react';
 import { X, Phone } from 'lucide-react';
 
 export function Modales({
-  JUEGOS, perfilActual,
+  JUEGOS, perfilActual, misEquiposUsuario,
   modalCrear, setModalCrear, nuevoEvento, setNuevoEvento, handleCrearEvento,
-  modalInscribir, setModalInscribir, nombreEquipo, setNombreEquipo, telefonoEquipo, setTelefonoEquipo, handleInscribir,
+  modalInscribir, setModalInscribir, equipoSeleccionadoId, setEquipoSeleccionadoId, nombreEquipo, setNombreEquipo, telefonoEquipo, setTelefonoEquipo, handleInscribir,
   modalPartido, setModalPartido, nuevoPartido, setNuevoPartido, handleCrearPartido,
   participantesLigaActual
 }) {
@@ -23,7 +23,7 @@ export function Modales({
               <label className="block text-xs text-gray-400 mb-1">Modo de Competicion</label>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'torneo' })} className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'torneo' ? 'bg-[#00F0FF] text-[#0B0E14] border-[#00F0FF]' : 'bg-[#0B0E14] border-[#1E2634]'}`}>Torneo (Brackets)</button>
-                <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'liga' })} className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'liga' ? 'bg-[#7C3AED] text-white border-[#7C3AED]' : 'bg-[#0B0E14] border-[#1E2634]'}`}>Formato Liga (Opcional)</button>
+                <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'liga' })} className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'liga' ? 'bg-[#7C3AED] text-white border-[#7C3AED]' : 'bg-[#0B0E14] border-[#1E2634]'}`}>Formato Liga</button>
               </div>
             </div>
             {nuevoEvento.formato === 'torneo' && (
@@ -47,8 +47,8 @@ export function Modales({
               </div>
             )}
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Nombre del Evento</label>
-              <input required placeholder="Ej. Copa Valorant Mobile 64" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              <label className="block text-xs text-gray-400 mb-1">Nombre del Torneo o Liga (ej. MOBA 5vs5)</label>
+              <input required placeholder="Ej. Liga Mobile Legends 5vs5" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -74,17 +74,38 @@ export function Modales({
               <h3 className="font-bold text-lg">Inscribirse a {modalInscribir.titulo}</h3>
               <button type="button" onClick={() => setModalInscribir(null)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
+
+            {misEquiposUsuario && misEquiposUsuario.length > 0 && (
+              <div>
+                <label className="block text-xs text-cyan-300 font-bold mb-1">Selecciona tu Equipo Registrado (Incluye Logo y Roster)</label>
+                <select
+                  value={equipoSeleccionadoId}
+                  onChange={e => {
+                    setEquipoSeleccionadoId(e.target.value);
+                    const eqObj = misEquiposUsuario.find(x => x.id === e.target.value);
+                    if (eqObj) setNombreEquipo(eqObj.nombre);
+                  }}
+                  className="w-full bg-[#0B0E14] border border-cyan-500/40 rounded-xl px-3 py-2.5 text-sm text-white font-bold"
+                >
+                  <option value="">-- Escribir nombre manual --</option>
+                  {misEquiposUsuario.map(eq => (
+                    <option key={eq.id} value={eq.id}>[{eq.tag}] {eq.nombre} (Cod: {eq.codigo})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs text-gray-400 mb-1">Nombre del Equipo o Jugador</label>
-              <input required placeholder="Ej. Team Chile Esports" value={nombreEquipo} onChange={e => setNombreEquipo(e.target.value)} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              <input required placeholder="Ej. S8 Esports" value={nombreEquipo} onChange={e => setNombreEquipo(e.target.value)} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
             </div>
+
             <div>
               <label className="block text-xs text-gray-400 mb-1 flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-[#00F0FF]" /> WhatsApp de Contacto ({perfilActual?.pais || 'Chile'})</label>
               <div className="flex items-center bg-[#0B0E14] border border-[#2A3447] rounded-xl overflow-hidden">
                 <span className="px-3.5 py-2.5 bg-[#1E2634] text-[#00F0FF] font-black text-sm select-none">{prefijo}</span>
                 <input required type="tel" placeholder="12345678" value={telefonoEquipo} onChange={e => setTelefonoEquipo(e.target.value)} className="w-full bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none" />
               </div>
-              <p className="text-[11px] text-gray-500 mt-1">Solo visible para el organizador y administrador del torneo.</p>
             </div>
             <button type="submit" className="w-full py-3 rounded-xl bg-[#00F0FF] text-[#0B0E14] font-black text-sm">Confirmar Inscripcion</button>
           </form>
