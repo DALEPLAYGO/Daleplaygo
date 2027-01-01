@@ -1,16 +1,18 @@
 import React from 'react';
-import { Sparkles, Users } from 'lucide-react';
+import { Sparkles, Users, Trash2 } from 'lucide-react';
 
-export function VistaTorneos({ torneos, participantes, setModalCrear, setModalInscribir }) {
+export function VistaTorneos({ torneos, participantes, puedeCrear, esAdmin, setModalCrear, setModalInscribir, borrarEvento }) {
   if (torneos.length === 0) {
     return (
       <div className="bg-gradient-to-b from-[#111827] to-[#0B0F19] border border-cyan-500/20 rounded-3xl p-10 text-center">
         <Sparkles className="w-12 h-12 text-[#00F0FF] mx-auto mb-3" />
         <h3 className="text-xl font-black mb-1">Aun no hay torneos activos</h3>
-        <p className="text-gray-400 text-sm mb-5">Publica el primer torneo y abre cupos para la comunidad.</p>
-        <button onClick={() => setModalCrear(true)} className="bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-6 py-3 rounded-xl text-sm">
-          + Crear Primer Torneo
-        </button>
+        <p className="text-gray-400 text-sm mb-5">Solo los creadores autorizados pueden lanzar torneos oficiales.</p>
+        {puedeCrear && (
+          <button onClick={() => setModalCrear(true)} className="bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-6 py-3 rounded-xl text-sm">
+            + Crear Primer Torneo
+          </button>
+        )}
       </div>
     );
   }
@@ -25,7 +27,10 @@ export function VistaTorneos({ torneos, participantes, setModalCrear, setModalIn
             <div>
               <div className="bg-gradient-to-r from-cyan-600/30 via-purple-600/30 to-slate-900 px-5 py-3 border-b border-white/10 flex justify-between items-center">
                 <span className="text-xs font-black text-[#00F0FF] uppercase">{t.juego}</span>
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">● {t.estado}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t.bracket_tipo || 'Sin Lower Bracket'}</span>
+                  {esAdmin && <button onClick={() => borrarEvento(t.id)} className="text-rose-400 hover:text-rose-300"><Trash2 className="w-4 h-4" /></button>}
+                </div>
               </div>
               <div className="p-5">
                 <h3 className="text-lg font-black text-white mb-4">{t.titulo}</h3>
