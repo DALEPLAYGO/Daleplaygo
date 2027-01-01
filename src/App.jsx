@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio, Users } from 'lucide-react';
+import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio, Users, Award } from 'lucide-react';
 import { Modales } from './Modales';
 import { VistaLiga } from './VistaLiga';
 import { VistaTorneos } from './VistaTorneos';
 import { PanelAuthAdmin } from './PanelAuthAdmin';
 import { StreamsEnVivo } from './StreamsEnVivo';
 import { VistaEquipos } from './VistaEquipos';
+import { VistaRanking } from './VistaRanking';
 
 const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
@@ -38,7 +39,7 @@ export default function App() {
   const [modalAuth, setModalAuth] = useState(false);
   const [modoAuth, setModoAuth] = useState('login');
   const [modalAdmin, setModalAdmin] = useState(false);
-  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket' });
+  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', fecha_inicio: '', caster_id: null });
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState('');
   const [nombreEquipo, setNombreEquipo] = useState('');
   const [telefonoEquipo, setTelefonoEquipo] = useState('');
@@ -134,7 +135,7 @@ export default function App() {
     const { data, error } = await supabase.from('eventos').insert([{ ...nuevoEvento, creador_email: usuario?.email }]).select();
     if (!error && data) {
       setModalCrear(false);
-      setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket' });
+      setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', fecha_inicio: '', caster_id: null });
       if (data[0].formato === 'liga') { setPestana('liga'); setLigaSeleccionada(data[0].id); }
       cargarTodo();
     } else alert('Error: ' + error?.message);
@@ -167,6 +168,14 @@ export default function App() {
     if (!error) { setModalPartido(false); cargarTodo(); }
   }
 
+  async function sumarPuntosRanking(equipoId, ptsExtra) {
+    if (!equipoId || ptsExtra <= 0) return;
+    const eqGlobal = equipos.find(x => x.id === equipoId);
+    if (eqGlobal) {
+      await supabase.from('equipos').update({ puntos_rank: (eqGlobal.puntos_rank || 0) + ptsExtra }).eq('id', eqGlobal.id);
+    }
+  }
+
   async function registrarResultado(partido, ganadorTipo) {
     const eqA = participantes.find(p => p.evento_id === partido.evento_id && p.nombre_equipo === partido.equipo_a);
     const eqB = participantes.find(p => p.evento_id === partido.evento_id && p.nombre_equipo === partido.equipo_b);
@@ -174,8 +183,15 @@ export default function App() {
     if (ganadorTipo === 'A') { mA = 1; gan = partido.equipo_a; }
     if (ganadorTipo === 'B') { mB = 1; gan = partido.equipo_b; }
     await supabase.from('partidos').update({ marcador_a: mA, marcador_b: mB, estado: 'Finalizado', ganador: gan }).eq('id', partido.id);
-    if (eqA) await supabase.from('participantes').update({ pj: eqA.pj + 1, v: eqA.v + (ganadorTipo === 'A' ? 1 : 0), e: eqA.e + (ganadorTipo === 'EMPATE' ? 1 : 0), d: eqA.d + (ganadorTipo === 'B' ? 1 : 0), puntos: eqA.puntos + (ganadorTipo === 'A' ? 3 : ganadorTipo === 'EMPATE' ? 1 : 0) }).eq('id', eqA.id);
-    if (eqB) await supabase.from('participantes').update({ pj: eqB.pj + 1, v: eqB.v + (ganadorTipo === 'B' ? 1 : 0), e: eqB.e + (ganadorTipo === 'EMPATE' ? 1 : 0), d: eqB.d + (ganadorTipo === 'A' ? 1 : 0), puntos: eqB.puntos + (ganadorTipo === 'B' ? 3 : ganadorTipo === 'EMPATE' ? 1 : 0) }).eq('id', eqB.id);
+
+    if (eqA) {
+      await supabase.from('participantes').update({ pj: eqA.pj + 1, v: eqA.v + (ganadorTipo === 'A' ? 1 : 0), e: eqA.e + (ganadorTipo === 'EMPATE' ? 1 : 0), d: eqA.d + (ganadorTipo === 'B' ? 1 : 0), puntos: eqA.puntos + (ganadorTipo === 'A' ? 3 : ganadorTipo === 'EMPATE' ? 1 : 0) }).eq('id', eqA.id);
+      await sumarPuntosRanking(eqA.equipo_id, ganadorTipo === 'A' ? 25 : ganadorTipo === 'EMPATE' ? 10 : 0);
+    }
+    if (eqB) {
+      await supabase.from('participantes').update({ pj: eqB.pj + 1, v: eqB.v + (ganadorTipo === 'B' ? 1 : 0), e: eqB.e + (ganadorTipo === 'EMPATE' ? 1 : 0), d: eqB.d + (ganadorTipo === 'A' ? 1 : 0), puntos: eqB.puntos + (ganadorTipo === 'B' ? 3 : ganadorTipo === 'EMPATE' ? 1 : 0) }).eq('id', eqB.id);
+      await sumarPuntosRanking(eqB.equipo_id, ganadorTipo === 'B' ? 25 : ganadorTipo === 'EMPATE' ? 10 : 0);
+    }
     cargarTodo();
   }
 
@@ -224,8 +240,8 @@ export default function App() {
         <StreamsEnVivo casters={casters} />
 
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> TORNEOS HASTA 64 EQUIPOS - LOWER BRACKET</div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">Domina la Arena en <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">DALEPLAYGO</span> y gana premios.</h1>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> TORNEOS 64 EQUIPOS • RULETA LIGA • RANGOS GOLD</div>
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">Domina la Arena en <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">DALEPLAYGO</span> y sube a Gold.</h1>
           <p className="text-gray-300 text-sm sm:text-base mb-6">Compite en Valorant Mobile, Mobile Legends, Free Fire, Clash Royale y FC Mobile.</p>
           {!usuario && <button onClick={() => { setModoAuth('registro'); setModalAuth(true); }} className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-xs sm:text-sm">Crear Cuenta Gratis</button>}
         </div>
@@ -242,22 +258,25 @@ export default function App() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-lg">
-          <button onClick={() => setPestana('torneos')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-black text-xs ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}><Trophy className="w-4 h-4" /> Torneos ({torneos.length})</button>
-          <button onClick={() => setPestana('liga')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-black text-xs ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}><Shield className="w-4 h-4" /> Liga ({ligas.length})</button>
-          <button onClick={() => setPestana('equipos')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-black text-xs ${pestana === 'equipos' ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-[#07090F]' : 'text-gray-400'}`}><Users className="w-4 h-4" /> Mi Equipo</button>
+        <div className="grid grid-cols-4 gap-1.5 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-2xl">
+          <button onClick={() => setPestana('torneos')} className={`flex items-center justify-center gap-1 py-2.5 rounded-xl font-black text-[11px] sm:text-xs ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}><Trophy className="w-3.5 h-3.5" /> Torneos</button>
+          <button onClick={() => setPestana('liga')} className={`flex items-center justify-center gap-1 py-2.5 rounded-xl font-black text-[11px] sm:text-xs ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}><Shield className="w-3.5 h-3.5" /> Liga</button>
+          <button onClick={() => setPestana('equipos')} className={`flex items-center justify-center gap-1 py-2.5 rounded-xl font-black text-[11px] sm:text-xs ${pestana === 'equipos' ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-[#07090F]' : 'text-gray-400'}`}><Users className="w-3.5 h-3.5" /> Equipo</button>
+          <button onClick={() => setPestana('ranking')} className={`flex items-center justify-center gap-1 py-2.5 rounded-xl font-black text-[11px] sm:text-xs ${pestana === 'ranking' ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black' : 'text-gray-400'}`}><Award className="w-3.5 h-3.5" /> Rangos</button>
         </div>
 
         {cargando ? <div className="text-center py-16 text-cyan-400 font-bold">Cargando arena DALEPLAYGO...</div> : pestana === 'torneos' ? (
-          <VistaTorneos torneos={torneos} participantes={participantes} miembrosEquipo={miembrosEquipo} puedeCrear={puedeCrear} esAdmin={esAdmin} usuarioEmail={usuario?.email} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} />
+          <VistaTorneos torneos={torneos} participantes={participantes} miembrosEquipo={miembrosEquipo} casters={casters} puedeCrear={puedeCrear} esAdmin={esAdmin} usuarioEmail={usuario?.email} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} recargarTodo={cargarTodo} />
         ) : pestana === 'liga' ? (
-          <VistaLiga ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada} setModalInscribir={setModalInscribir} setModalPartido={setModalPartido} participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual} registrarResultado={registrarResultado} abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} esAdmin={esAdmin} puedeCrear={puedeCrear} usuarioEmail={usuario?.email} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} hayCasterEnVivo={hayCasterEnVivo} />
-        ) : (
+          <VistaLiga ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada} setModalInscribir={setModalInscribir} setModalPartido={setModalPartido} participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual} registrarResultado={registrarResultado} abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} esAdmin={esAdmin} puedeCrear={puedeCrear} usuarioEmail={usuario?.email} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} hayCasterEnVivo={hayCasterEnVivo} casters={casters} recargarTodo={cargarTodo} />
+        ) : pestana === 'equipos' ? (
           <VistaEquipos usuario={usuario} perfilActual={perfilActual} JUEGOS={JUEGOS} codigoInvitacionUrl={codigoInvitacionUrl} limpiarCodigoUrl={() => { setCodigoInvitacionUrl(''); window.history.replaceState({}, '', '/'); cargarTodo(); }} />
+        ) : (
+          <VistaRanking equipos={equipos} perfiles={perfiles} />
         )}
       </div>
 
-      <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} misEquiposUsuario={misEquiposUsuario} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} equipoSeleccionadoId={equipoSeleccionadoId} setEquipoSeleccionadoId={setEquipoSeleccionadoId} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
+      <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} misEquiposUsuario={misEquiposUsuario} casters={casters} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} equipoSeleccionadoId={equipoSeleccionadoId} setEquipoSeleccionadoId={setEquipoSeleccionadoId} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
       <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} recargarPerfiles={cargarTodo} />
     </div>
   );
