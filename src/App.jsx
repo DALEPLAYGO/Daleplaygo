@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio } from 'lucide-react';
 import { Modales } from './Modales';
 import { VistaLiga } from './VistaLiga';
 import { VistaTorneos } from './VistaTorneos';
 import { PanelAuthAdmin } from './PanelAuthAdmin';
+import { StreamsEnVivo } from './StreamsEnVivo';
 
 const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
@@ -35,6 +36,7 @@ export default function App() {
   const [modalAdmin, setModalAdmin] = useState(false);
   const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket' });
   const [nombreEquipo, setNombreEquipo] = useState('');
+  const [telefonoEquipo, setTelefonoEquipo] = useState('');
   const [nuevoPartido, setNuevoPartido] = useState({ jornada: 1, equipo_a: '', equipo_b: '' });
 
   useEffect(() => { cargarTodo(); }, []);
@@ -47,8 +49,13 @@ export default function App() {
 
     const { data: allPerfiles } = await supabase.from('perfiles').select('*').order('creado_en', { ascending: false });
     setPerfiles(allPerfiles || []);
-    if (user && allPerfiles) setPerfilActual(allPerfiles.find(p => p.id === user.id) || null);
-    else setPerfilActual(null);
+    if (user && allPerfiles) {
+      const pActual = allPerfiles.find(p => p.id === user.id) || null;
+      setPerfilActual(pActual);
+      if (pActual?.rol === 'caster' && pActual?.stream_url && !pActual?.en_vivo) {
+        await supabase.from('perfiles').update({ en_vivo: true }).eq('id', pActual.id);
+      }
+    } else setPerfilActual(null);
 
     const { data: ev } = await supabase.from('eventos').select('*').order('creado_en', { ascending: false });
     const { data: part } = await supabase.from('participantes').select('*').order('puntos', { ascending: false });
@@ -61,7 +68,21 @@ export default function App() {
     setCargando(false);
   }
 
-  async function cerrarSesion() { await supabase.auth.signOut(); setUsuario(null); setPerfilActual(null); }
+  async function cerrarSesion() {
+    if (perfilActual?.rol === 'caster') {
+      await supabase.from('perfiles').update({ en_vivo: false }).eq('id', perfilActual.id);
+    }
+    await supabase.auth.signOut();
+    setUsuario(null);
+    setPerfilActual(null);
+    cargarTodo();
+  }
+
+  async function toggleDirectoCaster() {
+    if (!perfilActual) return;
+    await supabase.from('perfiles').update({ en_vivo: !perfilActual.en_vivo }).eq('id', perfilActual.id);
+    cargarTodo();
+  }
 
   async function solicitarCreador() {
     if (!perfilActual) return;
@@ -73,6 +94,12 @@ export default function App() {
   async function borrarEvento(id) {
     if (!confirm('Seguro que deseas eliminar este evento?')) return;
     await supabase.from('eventos').delete().eq('id', id);
+    cargarTodo();
+  }
+
+  async function eliminarParticipante(id) {
+    if (!confirm('Eliminar a este equipo/jugador del torneo?')) return;
+    await supabase.from('participantes').delete().eq('id', id);
     cargarTodo();
   }
 
@@ -92,8 +119,15 @@ export default function App() {
     e.preventDefault();
     if (!usuario) { setModalInscribir(null); setModalAuth(true); return; }
     if (!nombreEquipo.trim() || !modalInscribir) return;
-    const { error } = await supabase.from('participantes').insert([{ evento_id: modalInscribir.id, usuario_id: usuario.id, nombre_equipo: nombreEquipo.trim() }]);
-    if (!error) { setNombreEquipo(''); setModalInscribir(null); cargarTodo(); }
+    const prefijo = perfilActual?.codigo_pais || '+569';
+    const numeroCompleto = `${prefijo} ${telefonoEquipo.trim()}`;
+    const { error } = await supabase.from('participantes').insert([{
+      evento_id: modalInscribir.id,
+      usuario_id: usuario.id,
+      nombre_equipo: nombreEquipo.trim(),
+      telefono: numeroCompleto
+    }]);
+    if (!error) { setNombreEquipo(''); setTelefonoEquipo(''); setModalInscribir(null); cargarTodo(); }
     else alert('Error: ' + error?.message);
   }
 
@@ -118,6 +152,7 @@ export default function App() {
 
   const esAdmin = perfilActual?.rol === 'admin';
   const puedeCrear = esAdmin || perfilActual?.rol === 'creador';
+  const casters = perfiles.filter(p => p.rol === 'caster');
   const eventosFiltrados = eventos.filter(ev => juegoFiltro === 'Todos' || ev.juego === juegoFiltro);
   const torneos = eventosFiltrados.filter(ev => ev.formato === 'torneo');
   const ligas = eventosFiltrados.filter(ev => ev.formato === 'liga');
@@ -132,6 +167,11 @@ export default function App() {
             <div><span className="font-black text-lg sm:text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span><span className="text-[9px] font-bold tracking-widest text-purple-400 uppercase">{perfilActual ? `${perfilActual.gamertag} (${perfilActual.rol})` : 'Esports Arena'}</span></div>
           </div>
           <div className="flex items-center gap-2">
+            {perfilActual?.rol === 'caster' && (
+              <button onClick={toggleDirectoCaster} className={`flex items-center gap-1 font-black px-3 py-2 rounded-xl text-xs ${perfilActual.en_vivo ? 'bg-rose-600 text-white' : 'bg-white/10 text-gray-300'}`}>
+                <Radio className="w-3.5 h-3.5" /><span>{perfilActual.en_vivo ? 'En Vivo' : 'Off'}</span>
+              </button>
+            )}
             {esAdmin && <button onClick={() => setModalAdmin(true)} className="flex items-center gap-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black px-3 py-2 rounded-xl text-xs"><ShieldCheck className="w-4 h-4" /><span>Admin</span></button>}
             {puedeCrear && <button onClick={() => setModalCrear(true)} className="flex items-center gap-1 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-3 py-2 rounded-xl text-xs"><Plus className="w-4 h-4 stroke-[3]" /><span>Crear</span></button>}
             {!usuario ? (
@@ -150,6 +190,8 @@ export default function App() {
             <button disabled={perfilActual.solicita_creador} onClick={solicitarCreador} className="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-black text-xs whitespace-nowrap">{perfilActual.solicita_creador ? 'Solicitud Pendiente' : 'Solicitar Rol Creador'}</button>
           </div>
         )}
+
+        <StreamsEnVivo casters={casters} />
 
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> TORNEOS HASTA 64 EQUIPOS - LOWER BRACKET</div>
@@ -176,15 +218,14 @@ export default function App() {
         </div>
 
         {cargando ? <div className="text-center py-16 text-cyan-400 font-bold">Cargando arena DALEPLAYGO...</div> : pestana === 'torneos' ? (
-          <VistaTorneos torneos={torneos} participantes={participantes} puedeCrear={puedeCrear} esAdmin={esAdmin} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} borrarEvento={borrarEvento} />
+          <VistaTorneos torneos={torneos} participantes={participantes} puedeCrear={puedeCrear} esAdmin={esAdmin} usuarioEmail={usuario?.email} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} />
         ) : (
           <VistaLiga ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada} setModalInscribir={setModalInscribir} setModalPartido={setModalPartido} participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual} registrarResultado={registrarResultado} abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} />
         )}
       </div>
 
-      <Modales JUEGOS={JUEGOS} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} handleInscribir={handleInscribir} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
+      <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
       <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} recargarPerfiles={cargarTodo} />
     </div>
   );
 }
-
