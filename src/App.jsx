@@ -123,4 +123,68 @@ export default function App() {
   const ligas = eventosFiltrados.filter(ev => ev.formato === 'liga');
   const participantesLigaActual = participantes.filter(p => p.evento_id === ligaSeleccionada);
   const partidosLigaActual = partidos.filter(m => m.evento_id === ligaSeleccionada);
-  
+    return (
+    <div className="min-h-screen bg-[#07090F] text-gray-100 font-sans pb-20">
+      <nav className="sticky top-0 z-40 bg-[#07090F]/90 backdrop-blur-xl border-b border-cyan-500/20 px-4 py-3.5 shadow-lg">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F]"><Zap className="w-5 h-5 fill-current" /></div>
+            <div><span className="font-black text-lg sm:text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span><span className="text-[9px] font-bold tracking-widest text-purple-400 uppercase">{perfilActual ? `${perfilActual.gamertag} (${perfilActual.rol})` : 'Esports Arena'}</span></div>
+          </div>
+          <div className="flex items-center gap-2">
+            {esAdmin && <button onClick={() => setModalAdmin(true)} className="flex items-center gap-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black px-3 py-2 rounded-xl text-xs"><ShieldCheck className="w-4 h-4" /><span>Admin</span></button>}
+            {puedeCrear && <button onClick={() => setModalCrear(true)} className="flex items-center gap-1 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-3 py-2 rounded-xl text-xs"><Plus className="w-4 h-4 stroke-[3]" /><span>Crear</span></button>}
+            {!usuario ? (
+              <button onClick={() => setModalAuth(true)} className="flex items-center gap-1.5 bg-white/10 border border-white/15 text-white font-bold px-3.5 py-2 rounded-xl text-xs"><LogIn className="w-4 h-4 text-[#00F0FF]" /><span>Entrar</span></button>
+            ) : (
+              <button onClick={cerrarSesion} className="p-2 rounded-xl bg-white/10 text-gray-300"><LogOut className="w-4 h-4" /></button>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-6xl mx-auto px-4 pt-6">
+        {usuario && perfilActual?.rol === 'usuario' && (
+          <div className="mb-5 bg-purple-950/40 border border-purple-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <p className="text-xs text-purple-200">Quieres organizar tus propios torneos en DALEPLAYGO?</p>
+            <button disabled={perfilActual.solicita_creador} onClick={solicitarCreador} className="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-black text-xs whitespace-nowrap">{perfilActual.solicita_creador ? 'Solicitud Pendiente' : 'Solicitar Rol Creador'}</button>
+          </div>
+        )}
+
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> TORNEOS HASTA 64 EQUIPOS - LOWER BRACKET</div>
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">Domina la Arena en <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">DALEPLAYGO</span> y gana premios.</h1>
+          <p className="text-gray-300 text-sm sm:text-base mb-6">Compite en Valorant Mobile, Mobile Legends, Free Fire, Clash Royale y FC Mobile.</p>
+          {!usuario && <button onClick={() => { setModoAuth('registro'); setModalAuth(true); }} className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-xs sm:text-sm">Crear Cuenta Gratis</button>}
+        </div>
+
+        <div className="mt-8 mb-6">
+          <h2 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-1.5 mb-3"><Gamepad2 className="w-4 h-4 text-[#00F0FF]" /> Elige tu Arena de Juego</h2>
+          <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+            {JUEGOS_CARDS.map(j => (
+              <button key={j.id} onClick={() => setJuegoFiltro(j.id)} className={`relative overflow-hidden min-w-[145px] p-4 rounded-2xl text-left border ${juegoFiltro === j.id ? 'border-[#00F0FF] scale-[1.02]' : 'border-white/10 opacity-80'}`}>
+                <div className={`absolute inset-0 bg-gradient-to-br ${j.color} ${juegoFiltro === j.id ? 'opacity-90' : 'opacity-45'}`}></div>
+                <div className="relative z-10"><span className="inline-block text-[9px] font-black px-2 py-0.5 rounded bg-black/40 text-white mb-2">{j.tag}</span><p className="font-black text-sm text-white">{j.nombre}</p></div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex gap-2 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-md">
+          <button onClick={() => setPestana('torneos')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}><Trophy className="w-4 h-4" /> Torneos ({torneos.length})</button>
+          <button onClick={() => setPestana('liga')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}><Shield className="w-4 h-4" /> Formato Liga ({ligas.length})</button>
+        </div>
+
+        {cargando ? <div className="text-center py-16 text-cyan-400 font-bold">Cargando arena DALEPLAYGO...</div> : pestana === 'torneos' ? (
+          <VistaTorneos torneos={torneos} participantes={participantes} puedeCrear={puedeCrear} esAdmin={esAdmin} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} borrarEvento={borrarEvento} />
+        ) : (
+          <VistaLiga ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada} setModalInscribir={setModalInscribir} setModalPartido={setModalPartido} participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual} registrarResultado={registrarResultado} abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} />
+        )}
+      </div>
+
+      <Modales JUEGOS={JUEGOS} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} handleInscribir={handleInscribir} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
+      <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} recargarPerfiles={cargarTodo} />
+    </div>
+  );
+}
+
