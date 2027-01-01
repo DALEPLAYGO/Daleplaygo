@@ -18,58 +18,49 @@ export function Modales({
               <button type="button" onClick={() => setModalCrear(false)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Formato</label>
+              <label className="block text-xs text-gray-400 mb-1">Modo de Competicion</label>
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'torneo' })}
-                  className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'torneo' ? 'bg-[#00F0FF] text-[#0B0E14] border-[#00F0FF]' : 'bg-[#0B0E14] border-[#1E2634]'}`}
-                >
-                  Torneo Rapido
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'liga' })}
-                  className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'liga' ? 'bg-[#7C3AED] text-white border-[#7C3AED]' : 'bg-[#0B0E14] border-[#1E2634]'}`}
-                >
-                  Formato Liga (Tabla)
-                </button>
+                <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'torneo' })} className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'torneo' ? 'bg-[#00F0FF] text-[#0B0E14] border-[#00F0FF]' : 'bg-[#0B0E14] border-[#1E2634]'}`}>Torneo (Brackets)</button>
+                <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, formato: 'liga' })} className={`py-2 rounded-xl font-bold text-xs border ${nuevoEvento.formato === 'liga' ? 'bg-[#7C3AED] text-white border-[#7C3AED]' : 'bg-[#0B0E14] border-[#1E2634]'}`}>Formato Liga (Opcional)</button>
               </div>
             </div>
+            {nuevoEvento.formato === 'torneo' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">Cupos (Hasta 64)</label>
+                  <select value={nuevoEvento.cupos_max} onChange={e => setNuevoEvento({ ...nuevoEvento, cupos_max: Number(e.target.value) })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-xs text-white font-bold">
+                    <option value={8}>8 Equipos</option>
+                    <option value={16}>16 Equipos</option>
+                    <option value={32}>32 Equipos</option>
+                    <option value={64}>64 Equipos</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">Brackets</label>
+                  <select value={nuevoEvento.bracket_tipo} onChange={e => setNuevoEvento({ ...nuevoEvento, bracket_tipo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-xs text-white font-bold">
+                    <option value="Sin Lower Bracket">Sin Lower Bracket</option>
+                    <option value="Con Lower Bracket">Con Lower Bracket</option>
+                  </select>
+                </div>
+              </div>
+            )}
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Nombre del Torneo o Liga</label>
-              <input
-                required
-                placeholder="Ej. Copa DALEPLAYGO Temporada 1"
-                value={nuevoEvento.titulo}
-                onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })}
-                className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white"
-              />
+              <label className="block text-xs text-gray-400 mb-1">Nombre del Evento</label>
+              <input required placeholder="Ej. Copa Valorant Mobile 64" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Juego</label>
-                <select
-                  value={nuevoEvento.juego}
-                  onChange={e => setNuevoEvento({ ...nuevoEvento, juego: e.target.value })}
-                  className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2.5 text-sm text-white"
-                >
+                <select value={nuevoEvento.juego} onChange={e => setNuevoEvento({ ...nuevoEvento, juego: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2.5 text-sm text-white">
                   {JUEGOS.filter(j => j !== 'Todos').map(j => <option key={j} value={j}>{j}</option>)}
                 </select>
               </div>
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Premio</label>
-                <input
-                  required
-                  value={nuevoEvento.premio}
-                  onChange={e => setNuevoEvento({ ...nuevoEvento, premio: e.target.value })}
-                  className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white"
-                />
+                <input required value={nuevoEvento.premio} onChange={e => setNuevoEvento({ ...nuevoEvento, premio: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
               </div>
             </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-[#7C3AED] text-[#0B0E14] font-black text-sm">
-              Publicar en DALEPLAYGO
-            </button>
+            <button type="submit" className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-[#7C3AED] text-[#0B0E14] font-black text-sm">Publicar en DALEPLAYGO</button>
           </form>
         </div>
       )}
@@ -83,17 +74,9 @@ export function Modales({
             </div>
             <div>
               <label className="block text-xs text-gray-400 mb-1">Nombre del Equipo o Jugador</label>
-              <input
-                required
-                placeholder="Ej. Team Chile Esports"
-                value={nombreEquipo}
-                onChange={e => setNombreEquipo(e.target.value)}
-                className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white"
-              />
+              <input required placeholder="Ej. Team Chile Esports" value={nombreEquipo} onChange={e => setNombreEquipo(e.target.value)} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
             </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-[#00F0FF] text-[#0B0E14] font-black text-sm">
-              Confirmar Inscripcion
-            </button>
+            <button type="submit" className="w-full py-3 rounded-xl bg-[#00F0FF] text-[#0B0E14] font-black text-sm">Confirmar Inscripcion</button>
           </form>
         </div>
       )}
@@ -107,41 +90,23 @@ export function Modales({
             </div>
             <div>
               <label className="block text-xs text-gray-400 mb-1">Jornada</label>
-              <input
-                type="number"
-                min="1"
-                value={nuevoPartido.jornada}
-                onChange={e => setNuevoPartido({ ...nuevoPartido, jornada: e.target.value })}
-                className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white"
-              />
+              <input type="number" min="1" value={nuevoPartido.jornada} onChange={e => setNuevoPartido({ ...nuevoPartido, jornada: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white" />
             </div>
             <div>
               <label className="block text-xs text-gray-400 mb-1">Equipo Local</label>
-              <select
-                required
-                value={nuevoPartido.equipo_a}
-                onChange={e => setNuevoPartido({ ...nuevoPartido, equipo_a: e.target.value })}
-                className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white"
-              >
+              <select required value={nuevoPartido.equipo_a} onChange={e => setNuevoPartido({ ...nuevoPartido, equipo_a: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white">
                 <option value="">Selecciona equipo...</option>
                 {participantesLigaActual.map(p => <option key={p.id} value={p.nombre_equipo}>{p.nombre_equipo}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-xs text-gray-400 mb-1">Equipo Visitante</label>
-              <select
-                required
-                value={nuevoPartido.equipo_b}
-                onChange={e => setNuevoPartido({ ...nuevoPartido, equipo_b: e.target.value })}
-                className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white"
-              >
+              <select required value={nuevoPartido.equipo_b} onChange={e => setNuevoPartido({ ...nuevoPartido, equipo_b: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white">
                 <option value="">Selecciona equipo...</option>
                 {participantesLigaActual.map(p => <option key={p.id} value={p.nombre_equipo}>{p.nombre_equipo}</option>)}
               </select>
             </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-[#7C3AED] text-white font-black text-sm">
-              Guardar Enfrentamiento
-            </button>
+            <button type="submit" className="w-full py-3 rounded-xl bg-[#7C3AED] text-white font-black text-sm">Guardar Enfrentamiento</button>
           </form>
         </div>
       )}
