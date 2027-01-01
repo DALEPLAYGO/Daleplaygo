@@ -112,4 +112,122 @@ export function VistaEquipos({ usuario, perfilActual, JUEGOS, codigoInvitacionUr
 
   const misIdsEquipos = usuario ? miembros.filter(m => m.usuario_id === usuario.id).map(m => m.equipo_id) : [];
   const misEquipos = equipos.filter(eq => misIdsEquipos.includes(eq.id));
-  
+    return (
+    <div className="space-y-6">
+      {!usuario && (
+        <div className="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-4 flex items-center gap-3 text-xs text-amber-200">
+          <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0" />
+          <span>Inicia sesion arriba para <b>crear tu equipo</b> o <b>unirte con codigo de 6 digitos</b>.</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <form onSubmit={handleCrearEquipo} className="bg-[#0F1522] border border-cyan-500/30 rounded-3xl p-6 space-y-4 shadow-xl">
+          <h3 className="font-black text-lg flex items-center gap-2 text-white">
+            <Plus className="w-5 h-5 text-[#00F0FF]" /> Crear Nuevo Equipo
+          </h3>
+          <p className="text-xs text-gray-400">Genera un codigo unico de 6 digitos (ej. 000001) para invitar a tu escuadra.</p>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="col-span-2">
+              <label className="block text-[11px] text-gray-400 mb-1">Nombre del Equipo</label>
+              <input required placeholder="Ej. S8 Esports" value={nombreNuevo} onChange={e => setNombreNuevo(e.target.value)} className="w-full bg-[#07090F] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label className="block text-[11px] text-gray-400 mb-1">Tag</label>
+              <input maxLength={5} placeholder="S8" value={tagNuevo} onChange={e => setTagNuevo(e.target.value)} className="w-full bg-[#07090F] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white uppercase" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] text-gray-400 mb-1">Juego Principal</label>
+            <select value={juegoNuevo} onChange={e => setJuegoNuevo(e.target.value)} className="w-full bg-[#07090F] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white">
+              {JUEGOS.filter(j => j !== 'Todos').map(j => <option key={j} value={j}>{j}</option>)}
+            </select>
+          </div>
+          <button disabled={cargando || !usuario} type="submit" className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 disabled:opacity-40 text-[#07090F] font-black text-sm">
+            Crear Equipo y Generar Codigo
+          </button>
+        </form>
+
+        <form onSubmit={handleUnirseSubmit} className="bg-[#0F1522] border border-purple-500/30 rounded-3xl p-6 flex flex-col justify-between space-y-4 shadow-xl">
+          <div className="space-y-4">
+            <h3 className="font-black text-lg flex items-center gap-2 text-white">
+              <KeyRound className="w-5 h-5 text-purple-400" /> Unirme a un Equipo
+            </h3>
+            <p className="text-xs text-gray-400">Ingresa el codigo de 6 digitos que te envio tu capitan para entrar directo al roster.</p>
+            <div>
+              <label className="block text-[11px] text-gray-400 mb-1">Codigo de Invitacion (6 digitos)</label>
+              <input required maxLength={6} placeholder="000001" value={codigoUnirse} onChange={e => setCodigoUnirse(e.target.value.replace(/\D/g, ''))} className="w-full bg-[#07090F] border border-purple-500/40 rounded-xl px-4 py-3 text-center font-mono text-2xl font-black tracking-[0.35em] text-[#00F0FF]" />
+            </div>
+          </div>
+          <button disabled={!usuario} type="submit" className="w-full py-3 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-purple-600 disabled:opacity-40 text-white font-black text-sm">
+            Entrar al Equipo
+          </button>
+        </form>
+      </div>
+
+      {misEquipos.length > 0 && (
+        <div className="space-y-4">
+          <h3 className="font-black text-base text-white flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#00F0FF]" /> Mis Equipos Registrados ({misEquipos.length})
+          </h3>
+          {misEquipos.map(eq => {
+            const roster = miembros.filter(m => m.equipo_id === eq.id);
+            const soyCapitan = usuario && eq.capitan_id === usuario.id;
+            const esAdmin = perfilActual?.rol === 'admin';
+            return (
+              <div key={eq.id} className="bg-[#0F1522] border border-white/10 rounded-3xl p-5 space-y-4 shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-[#00F0FF] font-black text-xs">[{eq.tag}]</span>
+                      <h4 className="font-black text-xl text-white">{eq.nombre}</h4>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-0.5">{eq.juego_principal} • Capitan: {eq.capitan_gamertag}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="bg-[#07090F] border border-cyan-500/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                      <span className="text-[10px] text-gray-400 font-bold">CODIGO:</span>
+                      <span className="font-mono font-black text-base text-[#00F0FF] tracking-widest">{eq.codigo}</span>
+                      <button type="button" onClick={() => copiarCodigo(eq.codigo)} className="text-gray-300 hover:text-white">
+                        {copiado === eq.codigo ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      </button>
+                    </div>
+
+                    <button type="button" onClick={() => compartirWhatsApp(eq)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs">
+                      <Share2 className="w-3.5 h-3.5" /> Invitar por WhatsApp
+                    </button>
+
+                    {(soyCapitan || esAdmin) && (
+                      <button type="button" onClick={() => eliminarEquipo(eq.id)} className="p-2 rounded-xl bg-rose-500/20 text-rose-400">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs font-bold text-gray-400 mb-2">Jugadores en el Roster ({roster.length})</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {roster.map(mb => (
+                      <div key={mb.id} className="bg-[#07090F] border border-white/5 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                        <div>
+                          <span className="font-bold text-sm text-white">{mb.gamertag}</span>
+                          <span className={`ml-2 text-[10px] font-black px-2 py-0.5 rounded ${mb.rol_equipo === 'Capitan' ? 'bg-amber-500/20 text-amber-300' : 'bg-white/10 text-gray-400'}`}>{mb.rol_equipo}</span>
+                        </div>
+                        {(soyCapitan || esAdmin) && mb.usuario_id !== eq.capitan_id && (
+                          <button type="button" onClick={() => expulsarMiembro(mb.id)} className="text-xs text-rose-400 font-bold">Quitar</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
