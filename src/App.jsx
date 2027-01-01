@@ -1,9 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Trophy, Plus, Flame, Shield } from 'lucide-react';
+import { Trophy, Plus, Flame, Shield, Swords, Zap, Users, Crown, Sparkles, Gamepad2 } from 'lucide-react';
 import { Modales } from './Modales';
 
-const JUEGOS = ['Todos', 'Mobile Legends', 'Free Fire', 'Valorant', 'Clash Royale', 'FC Mobile'];
+const JUEGOS_CARDS = [
+  { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
+  { id: 'Mobile Legends', nombre: 'Mobile Legends', tag: 'MOBA 5v5', color: 'from-blue-600 to-indigo-900' },
+  { id: 'Free Fire', nombre: 'Free Fire', tag: 'BATTLE ROYALE', color: 'from-orange-500 to-red-800' },
+  { id: 'Valorant', nombre: 'Valorant', tag: 'SHOOTER', color: 'from-rose-600 to-slate-900' },
+  { id: 'Clash Royale', nombre: 'Clash Royale', tag: '1v1 DUEL', color: 'from-sky-500 to-blue-800' },
+  { id: 'FC Mobile', nombre: 'FC Mobile', tag: 'DEPORTES', color: 'from-emerald-500 to-teal-900' }
+];
+const JUEGOS = JUEGOS_CARDS.map(j => j.id);
 
 export default function App() {
   const [eventos, setEventos] = useState([]);
@@ -80,123 +88,131 @@ export default function App() {
   const participantesLigaActual = participantes.filter(p => p.evento_id === ligaSeleccionada);
   const partidosLigaActual = partidos.filter(m => m.evento_id === ligaSeleccionada);
     return (
-    <div className="min-h-screen bg-[#0B0E14] text-gray-100 font-sans pb-16">
-      <nav className="sticky top-0 z-40 bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#1E2634] px-4 py-3">
+    <div className="min-h-screen bg-[#07090F] text-gray-100 font-sans pb-20">
+      <nav className="sticky top-0 z-40 bg-[#07090F]/90 backdrop-blur-xl border-b border-cyan-500/20 px-4 py-3.5 shadow-lg shadow-cyan-950/20">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#00F0FF] to-[#7C3AED] flex items-center justify-center font-black text-[#0B0E14] text-lg">DP</div>
-            <span className="font-black text-xl tracking-wider text-white">DALEPLAY<span className="text-[#00F0FF]">GO</span></span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F] text-lg shadow-lg shadow-cyan-500/30">
+              <Zap className="w-6 h-6 fill-current" />
+            </div>
+            <div>
+              <span className="font-black text-xl tracking-wider text-white block leading-none">
+                DALEPLAY<span className="text-[#00F0FF]">GO</span>
+              </span>
+              <span className="text-[10px] font-bold tracking-widest text-purple-400 uppercase">Esports & Liga Arena</span>
+            </div>
           </div>
-          <button onClick={() => setModalCrear(true)} className="flex items-center gap-1.5 bg-gradient-to-r from-[#00F0FF] to-[#7C3AED] text-[#0B0E14] font-bold px-3.5 py-2 rounded-lg text-sm">
+          <button onClick={() => setModalCrear(true)} className="flex items-center gap-1.5 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-lg shadow-cyan-500/25">
             <Plus className="w-4 h-4 stroke-[3]" /><span>Crear Evento</span>
           </button>
         </div>
       </nav>
 
       <div className="max-w-6xl mx-auto px-4 pt-6">
-        <div className="rounded-2xl bg-gradient-to-r from-[#131822] via-[#191636] to-[#131822] border border-[#2A3447] p-6">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 mb-3"><Flame className="w-3.5 h-3.5" /> ARENA COMPETITIVA LATAM</span>
-          <h1 className="text-2xl sm:text-4xl font-black mb-2">Compite, escala en la <span className="text-[#00F0FF]">Liga</span> y gana premios reales.</h1>
-          <p className="text-gray-400 text-sm">Inscribe a tu escuadra en torneos relampago o demuestra consistencia jornada a jornada en nuestras ligas oficiales.</p>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
+          <div className="relative z-10 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4">
+              <Flame className="w-4 h-4 text-orange-400" /> TEMPORADA OFICIAL 2027 • INSCRIPCIONES ABIERTAS
+            </div>
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
+              Domina la Arena, sube en la <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">Liga</span> y gana premios.
+            </h1>
+            <p className="text-gray-300 text-sm sm:text-base mb-6">
+              Torneos relámpago estilo Community Gaming y competiciones por puntos jornada a jornada.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button onClick={() => { setPestana('liga'); setModalCrear(true); }} className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/30">
+                + Lanzar Nueva Liga
+              </button>
+              <button onClick={() => setPestana('liga')} className="px-5 py-3 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs sm:text-sm">
+                Ver Tabla de Posiciones
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto py-5">
-          {JUEGOS.map(j => (
-            <button key={j} onClick={() => setJuegoFiltro(j)} className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap border ${juegoFiltro === j ? 'bg-[#00F0FF] text-[#0B0E14] border-[#00F0FF]' : 'bg-[#131822] text-gray-300 border-[#1E2634]'}`}>{j}</button>
-          ))}
+        <div className="mt-8 mb-6">
+          <h2 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-1.5 mb-3">
+            <Gamepad2 className="w-4 h-4 text-[#00F0FF]" /> Elige tu Arena de Juego
+          </h2>
+          <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+            {JUEGOS_CARDS.map(j => {
+              const activo = juegoFiltro === j.id;
+              return (
+                <button key={j.id} onClick={() => setJuegoFiltro(j.id)} className={`relative overflow-hidden min-w-[145px] p-4 rounded-2xl text-left border transition-all ${activo ? 'border-[#00F0FF] scale-[1.02] shadow-lg shadow-cyan-500/20' : 'border-white/10 opacity-80'}`}>
+                  <div className={`absolute inset-0 bg-gradient-to-br ${j.color} ${activo ? 'opacity-90' : 'opacity-45'}`}></div>
+                  <div className="relative z-10">
+                    <span className="inline-block text-[9px] font-black px-2 py-0.5 rounded bg-black/40 text-white mb-2">{j.tag}</span>
+                    <p className="font-black text-sm text-white">{j.nombre}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex border-b border-[#1E2634] mb-6">
-          <button onClick={() => setPestana('torneos')} className={`flex items-center gap-2 px-5 py-3 font-bold text-sm border-b-2 ${pestana === 'torneos' ? 'border-[#00F0FF] text-[#00F0FF]' : 'border-transparent text-gray-400'}`}><Trophy className="w-4 h-4" />Torneos ({torneos.length})</button>
-          <button onClick={() => setPestana('liga')} className={`flex items-center gap-2 px-5 py-3 font-bold text-sm border-b-2 ${pestana === 'liga' ? 'border-[#7C3AED] text-[#a78bfa]' : 'border-transparent text-gray-400'}`}><Shield className="w-4 h-4" />Formato Liga ({ligas.length})</button>
+        <div className="flex gap-2 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-md">
+          <button onClick={() => setPestana('torneos')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}>
+            <Trophy className="w-4 h-4" /> Torneos ({torneos.length})
+          </button>
+          <button onClick={() => setPestana('liga')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}>
+            <Shield className="w-4 h-4" /> Formato Liga ({ligas.length})
+          </button>
         </div>
 
-        {cargando ? <div className="text-center py-16 text-gray-400">Cargando arena DALEPLAYGO...</div> : pestana === 'torneos' ? (
+        {cargando ? <div className="text-center py-16 text-cyan-400 font-bold">Cargando arena DALEPLAYGO...</div> : pestana === 'torneos' ? (
           torneos.length === 0 ? (
-            <div className="bg-[#131822] border border-[#1E2634] rounded-2xl p-10 text-center">
-              <h3 className="text-lg font-bold mb-2">Aun no hay torneos activos</h3>
-              <button onClick={() => setModalCrear(true)} className="bg-[#00F0FF] text-[#0B0E14] font-bold px-5 py-2.5 rounded-xl text-sm">+ Crear Primer Torneo</button>
+            <div className="bg-gradient-to-b from-[#111827] to-[#0B0F19] border border-cyan-500/20 rounded-3xl p-10 text-center">
+              <Sparkles className="w-12 h-12 text-[#00F0FF] mx-auto mb-3" />
+              <h3 className="text-xl font-black mb-1">Aún no hay torneos activos</h3>
+              <p className="text-gray-400 text-sm mb-5">Publica el primer torneo y abre cupos para la comunidad.</p>
+              <button onClick={() => setModalCrear(true)} className="bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-6 py-3 rounded-xl text-sm">+ Crear Primer Torneo</button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {torneos.map(t => {
                 const ins = participantes.filter(p => p.evento_id === t.id);
+                const pct = Math.min(100, Math.round((ins.length / (t.cupos_max || 16)) * 100));
                 return (
-                  <div key={t.id} className="bg-[#131822] border border-[#1E2634] rounded-2xl p-5 flex flex-col justify-between">
+                  <div key={t.id} className="bg-[#0F1522] border border-white/10 hover:border-[#00F0FF]/60 rounded-3xl overflow-hidden flex flex-col justify-between shadow-xl">
                     <div>
-                      <div className="flex justify-between text-xs mb-3"><span className="px-2 py-1 rounded bg-[#00F0FF]/10 text-[#00F0FF] font-bold">{t.juego}</span><span className="text-emerald-400">● {t.estado}</span></div>
-                      <h3 className="text-lg font-bold mb-3">{t.titulo}</h3>
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-[#0B0E14] p-3 rounded-xl mb-4">
-                        <div><p className="text-gray-400">Premio</p><p className="font-bold text-[#00F0FF]">{t.premio}</p></div>
-                        <div><p className="text-gray-400">Cupos</p><p className="font-bold">{ins.length} / {t.cupos_max}</p></div>
+                      <div className="bg-gradient-to-r from-cyan-600/30 via-purple-600/30 to-slate-900 px-5 py-3 border-b border-white/10 flex justify-between items-center">
+                        <span className="text-xs font-black text-[#00F0FF] uppercase">{t.juego}</span>
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">● {t.estado}</span>
+                      </div>
+                      <div className="p-5">
+                        <h3 className="text-lg font-black text-white mb-4">{t.titulo}</h3>
+                        <div className="grid grid-cols-2 gap-3 bg-[#07090F] p-3.5 rounded-2xl mb-4">
+                          <div><p className="text-[11px] text-gray-400 font-bold">PREMIO</p><p className="font-black text-amber-400 text-base">{t.premio}</p></div>
+                          <div><p className="text-[11px] text-gray-400 font-bold">CUPOS</p><p className="font-black text-white text-base flex items-center gap-1"><Users className="w-4 h-4 text-[#00F0FF]" /> {ins.length}/{t.cupos_max}</p></div>
+                        </div>
+                        <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                          <div className="h-full bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6]" style={{ width: `${pct}%` }}></div>
+                        </div>
                       </div>
                     </div>
-                    <button onClick={() => setModalInscribir(t)} className="w-full py-2.5 rounded-xl bg-[#1E2634] hover:bg-[#00F0FF] hover:text-[#0B0E14] font-bold text-sm">Inscribir Equipo</button>
+                    <div className="px-5 pb-5">
+                      <button onClick={() => setModalInscribir(t)} className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-sm">Inscribir Equipo</button>
+                    </div>
                   </div>
                 );
               })}
             </div>
           )
         ) : ligas.length === 0 ? (
-          <div className="bg-[#131822] border border-[#1E2634] rounded-2xl p-10 text-center">
-            <h3 className="text-lg font-bold mb-2">No hay ligas creadas todavia</h3>
-            <button onClick={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} className="bg-[#7C3AED] text-white font-bold px-5 py-2.5 rounded-xl text-sm">+ Crear Primera Liga</button>
+          <div className="bg-gradient-to-b from-[#151226] to-[#0B0F19] border border-purple-500/30 rounded-3xl p-10 text-center">
+            <Crown className="w-12 h-12 text-purple-400 mx-auto mb-3" />
+            <h3 className="text-xl font-black mb-1">No hay ligas activas todavía</h3>
+            <p className="text-gray-400 text-sm mb-5">Crea una liga oficial con tabla de puntos y jornadas.</p>
+            <button onClick={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} className="bg-gradient-to-r from-[#8B5CF6] to-fuchsia-600 text-white font-black px-6 py-3 rounded-xl text-sm">+ Crear Primera Liga</button>
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="flex flex-wrap justify-between gap-3 bg-[#131822] p-4 rounded-2xl border border-[#1E2634]">
-              <select value={ligaSeleccionada || ''} onChange={e => setLigaSeleccionada(e.target.value)} className="bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 font-bold text-sm text-white">
-                {ligas.map(l => <option key={l.id} value={l.id}>{l.titulo} ({l.juego})</option>)}
+            <div className="flex flex-wrap justify-between gap-3 bg-[#0F1522] p-4 rounded-2xl border border-purple-500/30">
+              <select value={ligaSeleccionada || ''} onChange={e => setLigaSeleccionada(e.target.value)} className="bg-[#07090F] border border-purple-500/40 rounded-xl px-4 py-2.5 font-black text-sm text-white">
+                {ligas.map(l => <option key={l.id} value={l.id}>🏆 {l.titulo} ({l.juego}) • {l.premio}</option>)}
               </select>
               <div className="flex gap-2">
-                <button onClick={() => setModalInscribir(ligas.find(l => l.id === ligaSeleccionada))} className="px-3 py-2 rounded-xl bg-[#7C3AED] text-white font-bold text-xs">+ Inscribir</button>
-                <button onClick={() => setModalPartido(true)} className="px-3 py-2 rounded-xl bg-[#1E2634] text-[#00F0FF] font-bold text-xs">+ Partido</button>
-              </div>
-            </div>
-
-            <div className="bg-[#131822] border border-[#1E2634] rounded-2xl overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-[#0B0E14] text-gray-400 text-xs uppercase">
-                  <tr><th className="px-4 py-3">#</th><th className="px-4 py-3">Equipo</th><th className="px-3 py-3 text-center">PJ</th><th className="px-3 py-3 text-center">V</th><th className="px-3 py-3 text-center">E</th><th className="px-3 py-3 text-center">D</th><th className="px-4 py-3 text-center text-[#00F0FF]">PTS</th></tr>
-                </thead>
-                <tbody className="divide-y divide-[#1E2634]">
-                  {participantesLigaActual.map((eq, i) => (
-                    <tr key={eq.id}><td className="px-4 py-3 font-bold">{i + 1}</td><td className="px-4 py-3 font-bold">{eq.nombre_equipo}</td><td className="px-3 py-3 text-center">{eq.pj}</td><td className="px-3 py-3 text-center text-emerald-400">{eq.v}</td><td className="px-3 py-3 text-center">{eq.e}</td><td className="px-3 py-3 text-center text-rose-400">{eq.d}</td><td className="px-4 py-3 text-center font-black text-[#00F0FF]">{eq.puntos}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="bg-[#131822] border border-[#1E2634] rounded-2xl p-4 space-y-3">
-              <h3 className="font-bold text-base">Partidos</h3>
-              {partidosLigaActual.map(p => (
-                <div key={p.id} className="bg-[#0B0E14] border border-[#1E2634] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="flex items-center gap-2 font-bold">
-                    <span className="text-xs text-gray-400">J{p.jornada}</span><span>{p.equipo_a}</span>
-                    <span className="px-2 py-0.5 rounded bg-[#131822] text-[#00F0FF]">{p.estado === 'Finalizado' ? `${p.marcador_a}-${p.marcador_b}` : 'VS'}</span>
-                    <span>{p.equipo_b}</span>
-                  </div>
-                  {p.estado === 'Pendiente' ? (
-                    <div className="flex gap-1">
-                      <button onClick={() => registrarResultado(p, 'A')} className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-bold">Gana {p.equipo_a.slice(0, 6)}</button>
-                      <button onClick={() => registrarResultado(p, 'EMPATE')} className="px-2 py-1 rounded bg-gray-700/40 text-xs font-bold">Empate</button>
-                      <button onClick={() => registrarResultado(p, 'B')} className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-bold">Gana {p.equipo_b.slice(0, 6)}</button>
-                    </div>
-                  ) : <span className="text-xs text-emerald-400 font-bold">Ganador: {p.ganador}</span>}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <Modales
-        JUEGOS={JUEGOS}
-        modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento}
-        modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} handleInscribir={handleInscribir}
-        modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido}
-        participantesLigaActual={participantesLigaActual}
-      />
-    </div>
-  );
-}
+                <button onClick={() => setModalInscribir(ligas.find(l => l.id === ligaSeleccionada))} className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-purple-600 text-white font-black text-xs">+ Inscribir Equipo</button>
+                <button onClick={() => setModalPartido(true)} className="px-4 py-2.5 rounded-xl bg-[#00F0FF]/15 border border-[#00F0FF]/40 text-[#00F0FF] font-black text-xs">+ Programar Match</button>
+                
