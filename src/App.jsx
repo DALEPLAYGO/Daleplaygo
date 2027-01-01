@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio } from 'lucide-react';
+import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio, Users } from 'lucide-react';
 import { Modales } from './Modales';
 import { VistaLiga } from './VistaLiga';
 import { VistaTorneos } from './VistaTorneos';
 import { PanelAuthAdmin } from './PanelAuthAdmin';
 import { StreamsEnVivo } from './StreamsEnVivo';
+import { VistaEquipos } from './VistaEquipos';
 
 const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
@@ -28,6 +29,7 @@ export default function App() {
   const [pestana, setPestana] = useState('torneos');
   const [juegoFiltro, setJuegoFiltro] = useState('Todos');
   const [ligaSeleccionada, setLigaSeleccionada] = useState(null);
+  const [codigoInvitacionUrl, setCodigoInvitacionUrl] = useState('');
   const [modalCrear, setModalCrear] = useState(false);
   const [modalInscribir, setModalInscribir] = useState(null);
   const [modalPartido, setModalPartido] = useState(false);
@@ -39,7 +41,15 @@ export default function App() {
   const [telefonoEquipo, setTelefonoEquipo] = useState('');
   const [nuevoPartido, setNuevoPartido] = useState({ jornada: 1, equipo_a: '', equipo_b: '' });
 
-  useEffect(() => { cargarTodo(); }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const codEq = params.get('equipo');
+    if (codEq) {
+      setCodigoInvitacionUrl(codEq);
+      setPestana('equipos');
+    }
+    cargarTodo();
+  }, []);
 
   async function cargarTodo() {
     setCargando(true);
@@ -55,7 +65,13 @@ export default function App() {
       if (pActual?.rol === 'caster' && pActual?.stream_url && !pActual?.en_vivo) {
         await supabase.from('perfiles').update({ en_vivo: true }).eq('id', pActual.id);
       }
-    } else setPerfilActual(null);
+    } else {
+      setPerfilActual(null);
+      if (new URLSearchParams(window.location.search).get('equipo')) {
+        setModoAuth('registro');
+        setModalAuth(true);
+      }
+    }
 
     const { data: ev } = await supabase.from('eventos').select('*').order('creado_en', { ascending: false });
     const { data: part } = await supabase.from('participantes').select('*').order('puntos', { ascending: false });
@@ -69,9 +85,7 @@ export default function App() {
   }
 
   async function cerrarSesion() {
-    if (perfilActual?.rol === 'caster') {
-      await supabase.from('perfiles').update({ en_vivo: false }).eq('id', perfilActual.id);
-    }
+    if (perfilActual?.rol === 'caster') await supabase.from('perfiles').update({ en_vivo: false }).eq('id', perfilActual.id);
     await supabase.auth.signOut();
     setUsuario(null);
     setPerfilActual(null);
@@ -93,14 +107,16 @@ export default function App() {
 
   async function borrarEvento(id) {
     if (!confirm('Seguro que deseas eliminar este evento?')) return;
-    await supabase.from('eventos').delete().eq('id', id);
-    cargarTodo();
+    const { error } = await supabase.from('eventos').delete().eq('id', id);
+    if (error) alert('Error al borrar: ' + error.message);
+    else { setLigaSeleccionada(null); cargarTodo(); }
   }
 
   async function eliminarParticipante(id) {
-    if (!confirm('Eliminar a este equipo/jugador del torneo?')) return;
-    await supabase.from('participantes').delete().eq('id', id);
-    cargarTodo();
+    if (!confirm('Eliminar a este equipo/jugador?')) return;
+    const { error } = await supabase.from('participantes').delete().eq('id', id);
+    if (error) alert('Error al quitar: ' + error.message);
+    else cargarTodo();
   }
 
   async function handleCrearEvento(e) {
@@ -168,9 +184,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-2">
             {perfilActual?.rol === 'caster' && (
-              <button onClick={toggleDirectoCaster} className={`flex items-center gap-1 font-black px-3 py-2 rounded-xl text-xs ${perfilActual.en_vivo ? 'bg-rose-600 text-white' : 'bg-white/10 text-gray-300'}`}>
-                <Radio className="w-3.5 h-3.5" /><span>{perfilActual.en_vivo ? 'En Vivo' : 'Off'}</span>
-              </button>
+              <button onClick={toggleDirectoCaster} className={`flex items-center gap-1 font-black px-3 py-2 rounded-xl text-xs ${perfilActual.en_vivo ? 'bg-rose-600 text-white' : 'bg-white/10 text-gray-300'}`}><Radio className="w-3.5 h-3.5" /><span>{perfilActual.en_vivo ? 'En Vivo' : 'Off'}</span></button>
             )}
             {esAdmin && <button onClick={() => setModalAdmin(true)} className="flex items-center gap-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black px-3 py-2 rounded-xl text-xs"><ShieldCheck className="w-4 h-4" /><span>Admin</span></button>}
             {puedeCrear && <button onClick={() => setModalCrear(true)} className="flex items-center gap-1 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-3 py-2 rounded-xl text-xs"><Plus className="w-4 h-4 stroke-[3]" /><span>Crear</span></button>}
@@ -212,15 +226,18 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex gap-2 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-md">
-          <button onClick={() => setPestana('torneos')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}><Trophy className="w-4 h-4" /> Torneos ({torneos.length})</button>
-          <button onClick={() => setPestana('liga')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}><Shield className="w-4 h-4" /> Formato Liga ({ligas.length})</button>
+        <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-lg">
+          <button onClick={() => setPestana('torneos')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-black text-xs ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}><Trophy className="w-4 h-4" /> Torneos ({torneos.length})</button>
+          <button onClick={() => setPestana('liga')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-black text-xs ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}><Shield className="w-4 h-4" /> Liga ({ligas.length})</button>
+          <button onClick={() => setPestana('equipos')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-black text-xs ${pestana === 'equipos' ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-[#07090F]' : 'text-gray-400'}`}><Users className="w-4 h-4" /> Mi Equipo</button>
         </div>
 
         {cargando ? <div className="text-center py-16 text-cyan-400 font-bold">Cargando arena DALEPLAYGO...</div> : pestana === 'torneos' ? (
           <VistaTorneos torneos={torneos} participantes={participantes} puedeCrear={puedeCrear} esAdmin={esAdmin} usuarioEmail={usuario?.email} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} />
+        ) : pestana === 'liga' ? (
+          <VistaLiga ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada} setModalInscribir={setModalInscribir} setModalPartido={setModalPartido} participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual} registrarResultado={registrarResultado} abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} esAdmin={esAdmin} puedeCrear={puedeCrear} usuarioEmail={usuario?.email} borrarEvento={borrarEvento} eliminarParticipante={eliminarParticipante} />
         ) : (
-          <VistaLiga ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada} setModalInscribir={setModalInscribir} setModalPartido={setModalPartido} participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual} registrarResultado={registrarResultado} abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }} />
+          <VistaEquipos usuario={usuario} perfilActual={perfilActual} JUEGOS={JUEGOS} codigoInvitacionUrl={codigoInvitacionUrl} limpiarCodigoUrl={() => { setCodigoInvitacionUrl(''); window.history.replaceState({}, '', '/'); }} />
         )}
       </div>
 
