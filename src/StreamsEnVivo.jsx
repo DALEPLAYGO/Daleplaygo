@@ -32,7 +32,7 @@ export function StreamsEnVivo({ casters }) {
   const embedUrl = obtenerEmbedUrl(actual.stream_url);
 
   return (
-    <div className="mb-8 bg-[#0F1522] border border-rose-500/40 rounded-3xl overflow-hidden shadow-2xl shadow-rose-950/20">
+    <div className="mb-8 bg-[#0F1522] border border-rose-500/40 rounded-3xl overflow-hidden shadow-2xl">
       <div className="px-5 py-3.5 bg-gradient-to-r from-rose-600/30 via-purple-900/30 to-[#0F1522] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase animate-pulse">
@@ -42,7 +42,7 @@ export function StreamsEnVivo({ casters }) {
         </div>
         <div className="flex gap-1.5 overflow-x-auto">
           {activos.map((c, idx) => (
-            <button key={c.id} onClick={() => setSeleccionado(idx)} className={`px-3 py-1 rounded-lg text-xs font-black transition ${idx === seleccionado ? 'bg-rose-500 text-white' : 'bg-white/10 text-gray-300'}`}>
+            <button key={c.id} onClick={() => setSeleccionado(idx)} className={`px-3 py-1 rounded-lg text-xs font-black ${idx === seleccionado ? 'bg-rose-500 text-white' : 'bg-white/10 text-gray-300'}`}>
               <Tv className="w-3 h-3 inline mr-1" />{c.gamertag}
             </button>
           ))}
@@ -56,9 +56,8 @@ export function StreamsEnVivo({ casters }) {
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
             <Tv className="w-12 h-12 text-rose-400" />
             <p className="font-black text-lg text-white">Transmision de {actual.gamertag}</p>
-            <p className="text-xs text-gray-400 max-w-md">Esta plataforma externa (como TikTok Live) abre su reproductor directo en ventana oficial:</p>
             <a href={actual.stream_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 text-white font-black text-sm">
-              Ver Directo de {actual.gamertag} <ExternalLink className="w-4 h-4" />
+              Ver Directo en vivo <ExternalLink className="w-4 h-4" />
             </a>
           </div>
         )}
