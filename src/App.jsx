@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Trophy, Plus, Flame, Shield, Zap, Users, Sparkles, Gamepad2 } from 'lucide-react';
+import { Trophy, Plus, Flame, Shield, Zap, Gamepad2 } from 'lucide-react';
 import { Modales } from './Modales';
 import { VistaLiga } from './VistaLiga';
+import { VistaTorneos } from './VistaTorneos';
 
 const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
@@ -94,28 +95,17 @@ export default function App() {
       <nav className="sticky top-0 z-40 bg-[#07090F]/90 backdrop-blur-xl border-b border-cyan-500/20 px-4 py-3.5 shadow-lg">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F]">
-              <Zap className="w-6 h-6 fill-current" />
-            </div>
-            <div>
-              <span className="font-black text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span>
-              <span className="text-[10px] font-bold tracking-widest text-purple-400 uppercase">Esports & Liga Arena</span>
-            </div>
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F]"><Zap className="w-6 h-6 fill-current" /></div>
+            <div><span className="font-black text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span><span className="text-[10px] font-bold tracking-widest text-purple-400 uppercase">Esports & Liga Arena</span></div>
           </div>
-          <button onClick={() => setModalCrear(true)} className="flex items-center gap-1.5 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-lg shadow-cyan-500/25">
-            <Plus className="w-4 h-4 stroke-[3]" /><span>Crear Evento</span>
-          </button>
+          <button onClick={() => setModalCrear(true)} className="flex items-center gap-1.5 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm"><Plus className="w-4 h-4 stroke-[3]" /><span>Crear Evento</span></button>
         </div>
       </nav>
 
       <div className="max-w-6xl mx-auto px-4 pt-6">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4">
-            <Flame className="w-4 h-4 text-orange-400" /> TEMPORADA OFICIAL 2027 - INSCRIPCIONES ABIERTAS
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-            Domina la Arena, sube en la <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">Liga</span> y gana premios.
-          </h1>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> TEMPORADA OFICIAL 2027 - INSCRIPCIONES ABIERTAS</div>
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">Domina la Arena, sube en la <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">Liga</span> y gana premios.</h1>
           <p className="text-gray-300 text-sm sm:text-base mb-6">Torneos relampago estilo Community Gaming y competiciones por puntos jornada a jornada.</p>
           <div className="flex flex-wrap gap-3">
             <button onClick={() => { setPestana('liga'); setModalCrear(true); }} className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-xs sm:text-sm">+ Lanzar Nueva Liga</button>
@@ -126,18 +116,12 @@ export default function App() {
         <div className="mt-8 mb-6">
           <h2 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-1.5 mb-3"><Gamepad2 className="w-4 h-4 text-[#00F0FF]" /> Elige tu Arena de Juego</h2>
           <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-            {JUEGOS_CARDS.map(j => {
-              const activo = juegoFiltro === j.id;
-              return (
-                <button key={j.id} onClick={() => setJuegoFiltro(j.id)} className={`relative overflow-hidden min-w-[145px] p-4 rounded-2xl text-left border transition-all ${activo ? 'border-[#00F0FF] scale-[1.02] shadow-lg' : 'border-white/10 opacity-80'}`}>
-                  <div className={`absolute inset-0 bg-gradient-to-br ${j.color} ${activo ? 'opacity-90' : 'opacity-45'}`}></div>
-                  <div className="relative z-10">
-                    <span className="inline-block text-[9px] font-black px-2 py-0.5 rounded bg-black/40 text-white mb-2">{j.tag}</span>
-                    <p className="font-black text-sm text-white">{j.nombre}</p>
-                  </div>
-                </button>
-              );
-            })}
+            {JUEGOS_CARDS.map(j => (
+              <button key={j.id} onClick={() => setJuegoFiltro(j.id)} className={`relative overflow-hidden min-w-[145px] p-4 rounded-2xl text-left border ${juegoFiltro === j.id ? 'border-[#00F0FF] scale-[1.02]' : 'border-white/10 opacity-80'}`}>
+                <div className={`absolute inset-0 bg-gradient-to-br ${j.color} ${juegoFiltro === j.id ? 'opacity-90' : 'opacity-45'}`}></div>
+                <div className="relative z-10"><span className="inline-block text-[9px] font-black px-2 py-0.5 rounded bg-black/40 text-white mb-2">{j.tag}</span><p className="font-black text-sm text-white">{j.nombre}</p></div>
+              </button>
+            ))}
           </div>
         </div>
 
