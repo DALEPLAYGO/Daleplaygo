@@ -1,14 +1,104 @@
 import React, { useState } from 'react';
-import { Crown, Trophy, Swords, Trash2, ArrowLeft, Shield, Radio } from 'lucide-react';
+import { supabase } from './supabaseClient';
+import { Crown, Trophy, Swords, Trash2, ArrowLeft, Shield, Radio, Calendar, Dices } from 'lucide-react';
+import { ReproductorCasterEvento } from './ReproductorCasterEvento';
 
 export function VistaLiga({
   ligas, ligaSeleccionada, setLigaSeleccionada,
   setModalInscribir, setModalPartido,
   participantesLigaActual, partidosLigaActual,
   registrarResultado, abrirCrearLiga,
-  esAdmin, puedeCrear, usuarioEmail, borrarEvento, eliminarParticipante, hayCasterEnVivo
+  esAdmin, puedeCrear, usuarioEmail, borrarEvento, eliminarParticipante, hayCasterEnVivo, casters, recargarTodo
 }) {
   const [ligaAbiertaId, setLigaAbiertaId] = useState(null);
+  const [girandoRuleta, setGirandoRuleta] = useState(false);
+  const [equipoRuletaTexto, setEquipoRuletaTexto] = useState('');
+  const [jornadaFiltro, setJornadaFiltro] = useState('Todas');
+
+  function formatearFecha(f) {
+    if (!f) return 'Fecha por confirmar';
+    return f.replace('T', ' • ') + ' hrs';
+  }
+
+  async function sortearRuletaLiga(ligaObj, equiposInscritos) {
+    if (equiposInscritos.length < 2) return alert('Inscribe al menos 2 equipos en la liga antes de girar la tombola.');
+    setGirandoRuleta(true);
+
+    let ticks = 0;
+    const intervalo = setInterval(() => {
+      const randEq = equiposInscritos[Math.floor(Math.random() * equiposInscritos.length)];
+      setEquipoRuletaTexto(randEq.nombre_equipo);
+      ticks++;
+      if (ticks >= 18) {
+        clearInterval(intervalo);
+        finalizarSorteoJornadas(ligaObj, equiposInscritos);
+      }
+    }, 110);
+  }
+
+  async function finalizarSorteoJornadas(ligaObj, equiposInscritos) {
+    const lista = [...equiposInscritos].sort(() => Math.random() - 0.5).map(e => e.nombre_equipo);
+    if (lista.length % 2 !== 0) lista.push('DESCANSA');
+
+    const n = lista.length;
+    const rondasIda = [];
+    const rotacion = [...lista];
+
+    for (let r = 0; r < n - 1; r++) {
+      const partidosRonda = [];
+      for (let i = 0; i < n / 2; i++) {
+        const local = rotacion[i];
+        const visita = rotacion[n - 1 - i];
+        if (local !== 'DESCANSA' && visita !== 'DESCANSA') {
+          partidosRonda.push({ local, visita });
+        }
+      }
+      rondasIda.push(partidosRonda);
+      const ultimo = rotacion.pop();
+      rotacion.splice(1, 0, ultimo);
+    }
+
+    const esIdaYVuelta = ligaObj.liga_vueltas === 'Ida y Vuelta';
+    const todosLosPartidos = [];
+
+    rondasIda.forEach((ronda, idx) => {
+      ronda.forEach(m => {
+        todosLosPartidos.push({
+          evento_id: ligaObj.id,
+          jornada: idx + 1,
+          equipo_a: m.local,
+          equipo_b: m.visita,
+          estado: 'Pendiente'
+        });
+      });
+    });
+
+    if (esIdaYVuelta) {
+      const offset = rondasIda.length;
+      rondasIda.forEach((ronda, idx) => {
+        ronda.forEach(m => {
+          todosLosPartidos.push({
+            evento_id: ligaObj.id,
+            jornada: offset + idx + 1,
+            equipo_a: m.visita,
+            equipo_b: m.local,
+            estado: 'Pendiente'
+          });
+        });
+      });
+    }
+
+    await supabase.from('partidos').delete().eq('evento_id', ligaObj.id);
+    const { error } = await supabase.from('partidos').insert(todosLosPartidos);
+    const totalJornadas = esIdaYVuelta ? rondasIda.length * 2 : rondasIda.length;
+    setGirandoRuleta(false);
+    setEquipoRuletaTexto('');
+    if (error) alert('Error al generar jornadas: ' + error.message);
+    else {
+      alert(`Sorteo listo (${ligaObj.liga_vueltas || 'Solo Ida'})! Se generaron ${totalJornadas} jornadas automaticamente.`);
+      recargarTodo();
+    }
+  }
 
   if (ligas.length === 0) {
     return (
@@ -28,12 +118,13 @@ export function VistaLiga({
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {ligas.map(l => (
-          <div key={l.id} onClick={() => { setLigaSeleccionada(l.id); setLigaAbiertaId(l.id); }} className="cursor-pointer bg-gradient-to-br from-[#131826] to-[#1D1536] border border-purple-500/30 hover:border-[#00F0FF] rounded-3xl p-6 space-y-4 shadow-xl transition">
+          <div key={l.id} onClick={() => { setLigaSeleccionada(l.id); setLigaAbiertaId(l.id); }} className="cursor-pointer bg-gradient-to-br from-[#131826] to-[#1D1536] border border-purple-500/30 hover:border-[#00F0FF] rounded-3xl p-6 space-y-3 shadow-xl transition">
             <div className="flex justify-between items-center">
-              <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs font-black uppercase">{l.juego}</span>
+              <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs font-black uppercase">{l.juego} • {l.liga_vueltas || 'Solo Ida'}</span>
               <span className="text-amber-400 font-black text-sm">{l.premio}</span>
             </div>
             <h3 className="text-2xl font-black text-white">{l.titulo}</h3>
+            <p className="text-xs text-cyan-300 font-bold flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {formatearFecha(l.fecha_inicio)}</p>
             <div className="w-full py-3 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-purple-600 text-center text-white font-black text-xs">
               Ver Tabla en Vivo, Lideres y Jornadas →
             </div>
@@ -42,11 +133,16 @@ export function VistaLiga({
       </div>
     );
   }
-
-  const ligaObj = ligas.find(l => l.id === ligaAbiertaId) || ligas[0];
+    const ligaObj = ligas.find(l => l.id === ligaAbiertaId) || ligas[0];
   const puedeGestionarLiga = ligaObj && (esAdmin || (puedeCrear && ligaObj.creador_email === usuarioEmail));
+  const casterLiga = (casters || []).find(c => c.id === ligaObj.caster_id);
   const totalEq = participantesLigaActual.length;
-    return (
+  const jornadasDisponibles = [...new Set(partidosLigaActual.map(p => p.jornada))].sort((a, b) => a - b);
+  const partidosVisibles = jornadaFiltro === 'Todas'
+    ? partidosLigaActual
+    : partidosLigaActual.filter(p => String(p.jornada) === String(jornadaFiltro));
+
+  return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button onClick={() => setLigaAbiertaId(null)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-xs font-black text-white">
@@ -59,10 +155,20 @@ export function VistaLiga({
         )}
       </div>
 
+      <ReproductorCasterEvento caster={casterLiga} />
+
+      {girandoRuleta && (
+        <div className="bg-gradient-to-r from-amber-500/20 via-purple-600/30 to-cyan-500/20 border-2 border-amber-400 rounded-3xl p-6 text-center space-y-2 animate-pulse">
+          <p className="text-xs font-black uppercase tracking-widest text-amber-300">Sorteando Tombola ({ligaObj.liga_vueltas || 'Solo Ida'})...</p>
+          <p className="text-3xl font-black text-[#00F0FF]">{equipoRuletaTexto || 'Mezclando bolillas...'}</p>
+        </div>
+      )}
+
       <div className="flex flex-wrap justify-between items-center gap-3 bg-[#0F1522] p-5 rounded-3xl border border-purple-500/30">
         <div>
-          <span className="text-xs font-black text-purple-400 uppercase">{ligaObj.juego}</span>
+          <span className="text-xs font-black text-purple-400 uppercase">{ligaObj.juego} • {ligaObj.liga_vueltas || 'Solo Ida'}</span>
           <h2 className="text-2xl font-black text-white">{ligaObj.titulo}</h2>
+          <p className="text-xs text-cyan-300 font-bold mt-0.5 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {formatearFecha(ligaObj.fecha_inicio)}</p>
           <p className="text-xs text-amber-400 font-bold">Premio: {ligaObj.premio}</p>
         </div>
 
@@ -72,8 +178,11 @@ export function VistaLiga({
           </button>
           {puedeGestionarLiga && (
             <>
-              <button onClick={() => setModalPartido(true)} className="px-4 py-2.5 rounded-xl bg-[#00F0FF]/15 border border-[#00F0FF]/40 text-[#00F0FF] font-black text-xs">
-                + Programar Match
+              <button disabled={girandoRuleta} onClick={() => sortearRuletaLiga(ligaObj, participantesLigaActual)} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 text-black font-black text-xs">
+                <Dices className="w-4 h-4" /> Ruleta Tombola ({ligaObj.liga_vueltas || 'Solo Ida'})
+              </button>
+              <button onClick={() => setModalPartido(true)} className="px-3.5 py-2.5 rounded-xl bg-[#00F0FF]/15 border border-[#00F0FF]/40 text-[#00F0FF] font-black text-xs">
+                + Match Manual
               </button>
               <button onClick={() => { borrarEvento(ligaObj.id); setLigaAbiertaId(null); }} className="p-2.5 rounded-xl bg-rose-500/20 text-rose-400">
                 <Trash2 className="w-4 h-4" />
@@ -139,27 +248,40 @@ export function VistaLiga({
         </div>
       </div>
 
-      <div className="bg-[#0F1522] border border-white/10 rounded-3xl p-5 space-y-3 shadow-xl">
-        <h3 className="font-black text-base flex items-center gap-2"><Swords className="w-5 h-5 text-[#00F0FF]" /> Jornadas & Resultados</h3>
-        {partidosLigaActual.map(p => (
-          <div key={p.id} className="bg-[#07090F] border border-white/10 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-sm font-black">
-              <span className="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs">J{p.jornada}</span>
-              <span>{p.equipo_a}</span>
-              <span className="px-3 py-1 rounded-lg bg-[#131822] text-[#00F0FF]">{p.estado === 'Finalizado' ? `${p.marcador_a} - ${p.marcador_b}` : 'VS'}</span>
-              <span>{p.equipo_b}</span>
-            </div>
-            {p.estado === 'Pendiente' && puedeGestionarLiga ? (
-              <div className="flex gap-1.5">
-                <button onClick={() => registrarResultado(p, 'A')} className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black">Gano {p.equipo_a.slice(0, 8)}</button>
-                <button onClick={() => registrarResultado(p, 'EMPATE')} className="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">Empate</button>
-                <button onClick={() => registrarResultado(p, 'B')} className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black">Gano {p.equipo_b.slice(0, 8)}</button>
+      <div className="bg-[#0F1522] border border-white/10 rounded-3xl p-5 space-y-4 shadow-xl">
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <h3 className="font-black text-base flex items-center gap-2"><Swords className="w-5 h-5 text-[#00F0FF]" /> Calendario de Jornadas ({partidosVisibles.length})</h3>
+          {jornadasDisponibles.length > 0 && (
+            <select value={jornadaFiltro} onChange={e => setJornadaFiltro(e.target.value)} className="bg-[#07090F] border border-white/15 rounded-xl px-3 py-1.5 text-xs font-bold text-cyan-300">
+              <option value="Todas">Todas las Jornadas ({jornadasDisponibles.length})</option>
+              {jornadasDisponibles.map(num => (
+                <option key={num} value={num}>Jornada {num}</option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
+          {partidosVisibles.map(p => (
+            <div key={p.id} className="bg-[#07090F] border border-white/10 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-sm font-black">
+                <span className="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs">J{p.jornada}</span>
+                <span>{p.equipo_a}</span>
+                <span className="px-3 py-1 rounded-lg bg-[#131822] text-[#00F0FF]">{p.estado === 'Finalizado' ? `${p.marcador_a} - ${p.marcador_b}` : 'VS'}</span>
+                <span>{p.equipo_b}</span>
               </div>
-            ) : (
-              <span className="text-xs text-emerald-400 font-black">{p.estado === 'Finalizado' ? `Ganador: ${p.ganador}` : 'Pendiente'}</span>
-            )}
-          </div>
-        ))}
+              {p.estado === 'Pendiente' && puedeGestionarLiga ? (
+                <div className="flex gap-1.5">
+                  <button onClick={() => registrarResultado(p, 'A')} className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black">Gano {p.equipo_a.slice(0, 8)}</button>
+                  <button onClick={() => registrarResultado(p, 'EMPATE')} className="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">Empate</button>
+                  <button onClick={() => registrarResultado(p, 'B')} className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black">Gano {p.equipo_b.slice(0, 8)}</button>
+                </div>
+              ) : (
+                <span className="text-xs text-emerald-400 font-black">{p.estado === 'Finalizado' ? `Ganador: ${p.ganador}` : 'Pendiente'}</span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
