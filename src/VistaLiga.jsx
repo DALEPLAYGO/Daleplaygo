@@ -1,11 +1,12 @@
 import React from 'react';
-import { Crown, Trophy, Swords } from 'lucide-react';
+import { Crown, Trophy, Swords, Trash2 } from 'lucide-react';
 
 export function VistaLiga({
   ligas, ligaSeleccionada, setLigaSeleccionada,
   setModalInscribir, setModalPartido,
   participantesLigaActual, partidosLigaActual,
-  registrarResultado, abrirCrearLiga
+  registrarResultado, abrirCrearLiga,
+  esAdmin, puedeCrear, usuarioEmail, borrarEvento, eliminarParticipante
 }) {
   if (ligas.length === 0) {
     return (
@@ -13,38 +14,53 @@ export function VistaLiga({
         <Crown className="w-12 h-12 text-purple-400 mx-auto mb-3" />
         <h3 className="text-xl font-black mb-1">No hay ligas activas todavia</h3>
         <p className="text-gray-400 text-sm mb-5">Crea una liga oficial con tabla de puntos y jornadas.</p>
-        <button onClick={abrirCrearLiga} className="bg-gradient-to-r from-[#8B5CF6] to-fuchsia-600 text-white font-black px-6 py-3 rounded-xl text-sm shadow-lg shadow-purple-500/30">
-          + Crear Primera Liga
-        </button>
+        {puedeCrear && (
+          <button onClick={abrirCrearLiga} className="bg-gradient-to-r from-[#8B5CF6] to-fuchsia-600 text-white font-black px-6 py-3 rounded-xl text-sm shadow-lg shadow-purple-500/30">
+            + Crear Primera Liga
+          </button>
+        )}
       </div>
     );
   }
 
+  const ligaObj = ligas.find(l => l.id === ligaSeleccionada) || ligas[0];
+  const puedeGestionarLiga = ligaObj && (esAdmin || (puedeCrear && ligaObj.creador_email === usuarioEmail));
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap justify-between gap-3 bg-[#0F1522] p-4 rounded-2xl border border-purple-500/30">
-        <select
-          value={ligaSeleccionada || ''}
-          onChange={e => setLigaSeleccionada(e.target.value)}
-          className="bg-[#07090F] border border-purple-500/40 rounded-xl px-4 py-2.5 font-black text-sm text-white"
-        >
-          {ligas.map(l => (
-            <option key={l.id} value={l.id}>{l.titulo} ({l.juego}) - {l.premio}</option>
-          ))}
-        </select>
+      <div className="flex flex-wrap justify-between items-center gap-3 bg-[#0F1522] p-4 rounded-2xl border border-purple-500/30">
+        <div className="flex items-center gap-2">
+          <select
+            value={ligaSeleccionada || ''}
+            onChange={e => setLigaSeleccionada(e.target.value)}
+            className="bg-[#07090F] border border-purple-500/40 rounded-xl px-4 py-2.5 font-black text-sm text-white"
+          >
+            {ligas.map(l => (
+              <option key={l.id} value={l.id}>{l.titulo} ({l.juego}) - {l.premio}</option>
+            ))}
+          </select>
+          {puedeGestionarLiga && (
+            <button onClick={() => borrarEvento(ligaObj.id)} className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400" title="Eliminar Liga">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
         <div className="flex gap-2">
           <button
-            onClick={() => setModalInscribir(ligas.find(l => l.id === ligaSeleccionada))}
+            onClick={() => setModalInscribir(ligaObj)}
             className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-purple-600 text-white font-black text-xs"
           >
             + Inscribir Equipo
           </button>
-          <button
-            onClick={() => setModalPartido(true)}
-            className="px-4 py-2.5 rounded-xl bg-[#00F0FF]/15 border border-[#00F0FF]/40 text-[#00F0FF] font-black text-xs"
-          >
-            + Programar Match
-          </button>
+          {puedeGestionarLiga && (
+            <button
+              onClick={() => setModalPartido(true)}
+              className="px-4 py-2.5 rounded-xl bg-[#00F0FF]/15 border border-[#00F0FF]/40 text-[#00F0FF] font-black text-xs"
+            >
+              + Programar Match
+            </button>
+          )}
         </div>
       </div>
 
@@ -66,6 +82,7 @@ export function VistaLiga({
                 <th className="px-3 py-3 text-center">E</th>
                 <th className="px-3 py-3 text-center">D</th>
                 <th className="px-4 py-3 text-center text-[#00F0FF]">PTS</th>
+                {puedeGestionarLiga && <th className="px-3 py-3 text-right">Accion</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -74,12 +91,22 @@ export function VistaLiga({
                   <td className="px-4 py-3.5 font-black">
                     {i === 0 ? '1ro' : i === 1 ? '2do' : i === 2 ? '3ro' : i + 1}
                   </td>
-                  <td className="px-4 py-3.5 font-bold text-white">{eq.nombre_equipo}</td>
+                  <td className="px-4 py-3.5 font-bold text-white">
+                    {eq.nombre_equipo}
+                    {puedeGestionarLiga && eq.telefono && <span className="block text-[10px] text-emerald-400 font-normal">{eq.telefono}</span>}
+                  </td>
                   <td className="px-3 py-3.5 text-center text-gray-300">{eq.pj}</td>
                   <td className="px-3 py-3.5 text-center text-emerald-400 font-bold">{eq.v}</td>
                   <td className="px-3 py-3.5 text-center text-gray-400">{eq.e}</td>
                   <td className="px-3 py-3.5 text-center text-rose-400">{eq.d}</td>
                   <td className="px-4 py-3.5 text-center font-black text-[#00F0FF] text-base">{eq.puntos}</td>
+                  {puedeGestionarLiga && (
+                    <td className="px-3 py-3.5 text-right">
+                      <button onClick={() => eliminarParticipante(eq.id)} className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-black">
+                        Quitar
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -101,7 +128,7 @@ export function VistaLiga({
               </span>
               <span>{p.equipo_b}</span>
             </div>
-            {p.estado === 'Pendiente' ? (
+            {p.estado === 'Pendiente' && puedeGestionarLiga ? (
               <div className="flex gap-1.5">
                 <button onClick={() => registrarResultado(p, 'A')} className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black">
                   Gano {p.equipo_a.slice(0, 8)}
@@ -114,7 +141,7 @@ export function VistaLiga({
                 </button>
               </div>
             ) : (
-              <span className="text-xs text-emerald-400 font-black">Ganador: {p.ganador}</span>
+              <span className="text-xs text-emerald-400 font-black">{p.estado === 'Finalizado' ? `Ganador: ${p.ganador}` : 'Pendiente'}</span>
             )}
           </div>
         ))}
