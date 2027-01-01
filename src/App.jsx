@@ -126,5 +126,36 @@ export default function App() {
         </div>
 
         <div className="flex gap-2 p-1.5 bg-[#0F1420] border border-white/10 rounded-2xl mb-6 max-w-md">
-          <button onClick={() => setPestana('torneos')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}><Trophy className="w-4 h-4" /> Torneos ({torneos.length})</button>
-          
+                    <button onClick={() => setPestana('torneos')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'torneos' ? 'bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F]' : 'text-gray-400'}`}>
+            <Trophy className="w-4 h-4" /> Torneos ({torneos.length})
+          </button>
+          <button onClick={() => setPestana('liga')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs sm:text-sm ${pestana === 'liga' ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white' : 'text-gray-400'}`}>
+            <Shield className="w-4 h-4" /> Formato Liga ({ligas.length})
+          </button>
+        </div>
+
+        {cargando ? (
+          <div className="text-center py-16 text-cyan-400 font-bold">Cargando arena DALEPLAYGO...</div>
+        ) : pestana === 'torneos' ? (
+          <VistaTorneos torneos={torneos} participantes={participantes} setModalCrear={setModalCrear} setModalInscribir={setModalInscribir} />
+        ) : (
+          <VistaLiga
+            ligas={ligas} ligaSeleccionada={ligaSeleccionada} setLigaSeleccionada={setLigaSeleccionada}
+            setModalInscribir={setModalInscribir} setModalPartido={setModalPartido}
+            participantesLigaActual={participantesLigaActual} partidosLigaActual={partidosLigaActual}
+            registrarResultado={registrarResultado}
+            abrirCrearLiga={() => { setNuevoEvento({ ...nuevoEvento, formato: 'liga' }); setModalCrear(true); }}
+          />
+        )}
+      </div>
+
+      <Modales
+        JUEGOS={JUEGOS}
+        modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento}
+        modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} handleInscribir={handleInscribir}
+        modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido}
+        participantesLigaActual={participantesLigaActual}
+      />
+    </div>
+  );
+}
