@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from './supabaseClient';
 import { PAISES_LATAM } from './paises';
-import { X, ShieldCheck, UserPlus, Ban, Tv, Briefcase, MailCheck, Check, XCircle } from 'lucide-react';
+import { X, ShieldCheck, UserPlus, Ban, Tv, Briefcase, MailCheck, Check, XCircle, Search, Trash2 } from 'lucide-react';
 
 const ADMIN_EMAIL = 'n.urrutiavaras@gmail.com';
 
@@ -16,6 +16,7 @@ export function PanelAuthAdmin({
   const [tipoCuenta, setTipoCuenta] = useState('usuario');
   const [streamUrl, setStreamUrl] = useState('');
   const [tabAdmin, setTabAdmin] = useState('buzon');
+  const [busquedaUser, setBusquedaUser] = useState('');
   const [cargando, setCargando] = useState(false);
 
   async function handleSubmitAuth(e) {
@@ -56,6 +57,12 @@ export function PanelAuthAdmin({
     recargarPerfiles();
   }
 
+  async function eliminarBannerUsuario(perfilId) {
+    if (!confirm('Eliminar el banner de este auspiciador?')) return;
+    await supabase.from('perfiles').update({ banner_url: null, banner_activo: false }).eq('id', perfilId);
+    recargarPerfiles();
+  }
+
   async function resolverPago(pago, recibido) {
     await supabase.from('pagos_donaciones').update({ estado: recibido ? 'confirmado' : 'rechazado' }).eq('id', pago.id);
     if (recibido && pago.usuario_id) {
@@ -65,6 +72,16 @@ export function PanelAuthAdmin({
   }
 
   const pagosPendientes = (pagos || []).filter(p => p.estado === 'pendiente');
+  const usuariosFiltrados = (perfiles || [])
+    .filter(p => p.email !== ADMIN_EMAIL)
+    .filter(u => {
+      const q = busquedaUser.trim().toLowerCase();
+      if (!q) return true;
+      return (u.gamertag || '').toLowerCase().includes(q) ||
+             (u.email || '').toLowerCase().includes(q) ||
+             (u.rol || '').toLowerCase().includes(q) ||
+             (u.pais || '').toLowerCase().includes(q);
+    });
     return (
     <>
       {modalAuth && (
@@ -129,7 +146,7 @@ export function PanelAuthAdmin({
 
       {modalAdmin && (
         <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-          <div className="bg-[#131822] border border-amber-500/40 rounded-3xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto space-y-4">
+          <div className="bg-[#131822] border border-amber-500/40 rounded-3xl w-full max-w-lg p-6 max-h-[88vh] overflow-y-auto space-y-4">
             <div className="flex justify-between items-center border-b border-white/10 pb-3">
               <h3 className="font-black text-lg flex items-center gap-2 text-amber-400"><ShieldCheck className="w-5 h-5" /> Panel Admin</h3>
               <button onClick={() => setModalAdmin(false)}><X className="w-5 h-5 text-gray-400" /></button>
@@ -140,7 +157,7 @@ export function PanelAuthAdmin({
                 <MailCheck className="w-4 h-4" /> Buzon Pagos ({pagosPendientes.length})
               </button>
               <button onClick={() => setTabAdmin('usuarios')} className={`py-2 rounded-lg text-xs font-black ${tabAdmin === 'usuarios' ? 'bg-[#00F0FF] text-black' : 'text-gray-400'}`}>
-                Usuarios y Roles
+                Usuarios ({usuariosFiltrados.length})
               </button>
             </div>
 
@@ -167,28 +184,34 @@ export function PanelAuthAdmin({
                 ))}
               </div>
             ) : (
-              <div className="space-y-2.5">
-                {perfiles.filter(p => p.email !== ADMIN_EMAIL).map(u => (
-                  <div key={u.id} className="bg-[#07090F] border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-white">{u.gamertag}</span>
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded bg-white/10 text-cyan-300 uppercase">{u.rol}</span>
+              <div className="space-y-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#00F0FF] absolute left-3.5 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Buscar usuario por nombre, correo, rol o pais..."
+                    value={busquedaUser}
+                    onChange={e => setBusquedaUser(e.target.value)}
+                    className="w-full bg-[#07090F] border border-cyan-500/40 rounded-xl pl-10 pr-4 py-2 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+                  {usuariosFiltrados.length === 0 ? (
+                    <p className="text-xs text-gray-500 text-center py-6">No se encontro ningun usuario con "{busquedaUser}".</p>
+                  ) : usuariosFiltrados.map(u => (
+                    <div key={u.id} className="bg-[#07090F] border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-white">{u.gamertag}</span>
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded bg-white/10 text-cyan-300 uppercase">{u.rol}</span>
+                          {u.banner_url && <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">BANNER</span>}
+                        </div>
+                        <p className="text-xs text-gray-500">{u.email} • {u.pais}</p>
                       </div>
-                      <p className="text-xs text-gray-500">{u.email}</p>
-                    </div>
-                    {u.rol !== 'creador' ? (
-                      <button onClick={() => cambiarRol(u.id, 'creador')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black"><UserPlus className="w-3.5 h-3.5" /> Dar Poder Creador</button>
-                    ) : (
-                      <button onClick={() => cambiarRol(u.id, 'usuario')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black"><Ban className="w-3.5 h-3.5" /> Quitar Poder</button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {u.banner_url && (
+                          <button onClick={() => eliminarBannerUsuario(u.id)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-black">
+                            <Trash2 className="w-3.5 h-3.5" /> Eliminar Banner
+                            
