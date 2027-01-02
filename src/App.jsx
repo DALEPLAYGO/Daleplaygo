@@ -11,7 +11,8 @@ import { VistaRanking } from './VistaRanking';
 import { BannerAuspiciadoresRotativo, ModalDonarPago, PanelAuspiciador } from './AuspiciadoresDonaciones';
 
 const JUEGOS_CARDS = [
-  { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
+  { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA GLOBAL', color: 'from-cyan-500 via-blue-600 to-purple-700' },
+  { id: 'Honor of Kings', nombre: 'Honor of Kings', tag: 'MOBA 5v5 • NUEVO', color: 'from-amber-500 via-yellow-600 to-red-900' },
   { id: 'Mobile Legends', nombre: 'Mobile Legends', tag: 'MOBA 5v5', color: 'from-blue-600 to-indigo-900' },
   { id: 'Free Fire', nombre: 'Free Fire', tag: 'BATTLE ROYALE', color: 'from-orange-500 to-red-800' },
   { id: 'COD Mobile 5vs5', nombre: 'COD Mobile 5vs5', tag: 'MULTIPLAYER 5v5', color: 'from-yellow-500 to-amber-900' },
