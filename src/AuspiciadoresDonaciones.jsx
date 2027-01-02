@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { HeartHandshake, X, CheckCircle2, ImagePlus, Trophy, Sparkles, Copy, Check } from 'lucide-react';
+import { HeartHandshake, X, CheckCircle2, ImagePlus, Trophy, Sparkles, Copy, Check, Trash2, Search } from 'lucide-react';
 
-export function BannerAuspiciadoresRotativo({ auspiciadores }) {
+export function BannerAuspiciadoresRotativo({ auspiciadores, esAdmin, recargarTodo }) {
   const activos = (auspiciadores || []).filter(a => a.banner_activo && a.banner_url);
   const [indice, setIndice] = useState(0);
 
@@ -17,13 +17,33 @@ export function BannerAuspiciadoresRotativo({ auspiciadores }) {
   if (activos.length === 0) return null;
   const actual = activos[indice % activos.length];
 
+  async function eliminarBannerAdmin(auspId) {
+    if (!confirm('Eliminar este banner de auspiciador ahora?')) return;
+    await supabase.from('perfiles').update({
+      banner_url: null,
+      banner_activo: false
+    }).eq('id', auspId);
+    if (recargarTodo) recargarTodo();
+  }
+
   return (
     <div className="mb-6 bg-[#0F1522] border border-amber-400/40 rounded-3xl overflow-hidden shadow-xl">
-      <div className="px-4 py-2 bg-gradient-to-r from-amber-500/20 via-purple-900/30 to-[#0F1522] border-b border-white/10 flex items-center justify-between">
+      <div className="px-4 py-2 bg-gradient-to-r from-amber-500/20 via-purple-900/30 to-[#0F1522] border-b border-white/10 flex items-center justify-between gap-2">
         <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" /> Auspiciador Oficial • {actual.gamertag}
         </span>
-        <span className="text-[10px] text-gray-400 font-bold">{(indice % activos.length) + 1} / {activos.length}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-gray-400 font-bold">{(indice % activos.length) + 1} / {activos.length}</span>
+          {esAdmin && (
+            <button
+              type="button"
+              onClick={() => eliminarBannerAdmin(actual.id)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white font-black text-[10px]"
+            >
+              <Trash2 className="w-3 h-3" /> Eliminar Banner
+            </button>
+          )}
+        </div>
       </div>
       <div className="w-full h-28 sm:h-40 bg-[#07090F] flex items-center justify-center overflow-hidden">
         <img src={actual.banner_url} alt={actual.gamertag} className="w-full h-full object-contain" />
@@ -35,6 +55,7 @@ export function BannerAuspiciadoresRotativo({ auspiciadores }) {
 export function ModalDonarPago({ abierto, onClose, usuario, perfilActual, tipoInicial = 'donacion', eventos = [], recargarTodo }) {
   const [nombrePagador, setNombrePagador] = useState(perfilActual?.gamertag || '');
   const [monto, setMonto] = useState('');
+  const [busquedaTorneo, setBusquedaTorneo] = useState('');
   const [torneoId, setTorneoId] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -46,6 +67,12 @@ export function ModalDonarPago({ abierto, onClose, usuario, perfilActual, tipoIn
   const pozoPremio80 = Math.round(montoNum * 0.8);
   const retencion20 = Math.round(montoNum * 0.2);
 
+  const eventosFiltrados = (eventos || []).filter(ev => {
+    const q = busquedaTorneo.trim().toLowerCase();
+    if (!q) return true;
+    return (ev.titulo || '').toLowerCase().includes(q) || (ev.juego || '').toLowerCase().includes(q);
+  });
+
   function copiarDatosCuenta() {
     const texto = `Nicolás Augusto Urrutia Varas\nRUT: 19680742K\nCuenta Vista: 14689962\nBanco: Prex\nCorreo: clubunionlaflorida@gmail.com`;
     navigator.clipboard.writeText(texto);
@@ -55,6 +82,7 @@ export function ModalDonarPago({ abierto, onClose, usuario, perfilActual, tipoIn
 
   async function reportarPagoRealizado(e) {
     e.preventDefault();
+    if (esAuspicioTorneo && !torneoId) return alert('Selecciona el torneo que deseas auspiciar.');
     setEnviando(true);
     const nombreFinal = nombrePagador.trim() || perfilActual?.gamertag || 'Colaborador DALEPLAYGO';
     const emailFinal = usuario?.email || 'visitante@daleplaygo.com';
@@ -104,12 +132,34 @@ export function ModalDonarPago({ abierto, onClose, usuario, perfilActual, tipoIn
         </div>
 
         {esAuspicioTorneo && (
-          <div>
-            <label className="block text-xs text-amber-300 font-bold mb-1">Elige el Torneo a Auspiciar</label>
-            <select required value={torneoId} onChange={e => setTorneoId(e.target.value)} className="w-full bg-[#07090F] border border-amber-400/40 rounded-xl px-3 py-2.5 text-xs text-white font-bold">
-              <option value="">-- Selecciona un torneo --</option>
-              {eventos.map(ev => <option key={ev.id} value={ev.id}>{ev.titulo} ({ev.juego})</option>)}
-            </select>
+          <div className="space-y-2">
+            <label className="block text-xs text-amber-300 font-bold">Buscar Torneo o Liga a Auspiciar</label>
+            <div className="relative">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Escribe nombre del torneo o juego..."
+                value={busquedaTorneo}
+                onChange={e => setBusquedaTorneo(e.target.value)}
+                className="w-full bg-[#07090F] border border-amber-400/40 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none"
+              />
+            </div>
+
+            <div className="max-h-36 overflow-y-auto space-y-1.5 bg-[#07090F] p-2 rounded-xl border border-white/10">
+              {eventosFiltrados.length === 0 ? (
+                <p className="text-[11px] text-gray-500 text-center py-2">No se encontraron torneos con "{busquedaTorneo}"</p>
+              ) : eventosFiltrados.map(ev => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => setTorneoId(ev.id)}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition flex items-center justify-between ${torneoId === ev.id ? 'bg-amber-500 text-black font-black' : 'bg-white/5 text-gray-200 hover:bg-white/10'}`}
+                >
+                  <span>{ev.titulo} <span className="opacity-75">({ev.juego})</span></span>
+                  {torneoId === ev.id && <Check className="w-4 h-4 shrink-0" />}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
