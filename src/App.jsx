@@ -343,3 +343,9 @@ export default function App() {
           <VistaRanking equipos={equipos} perfiles={perfiles} />
         )}
       </div>
+            <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} misEquiposUsuario={misEquiposUsuario} casters={casters} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} equipoSeleccionadoId={equipoSeleccionadoId} setEquipoSeleccionadoId={setEquipoSeleccionadoId} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} irACrearEquipo={() => setPestana('equipos')} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
+      <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} pagos={pagos} recargarPerfiles={cargarTodo} />
+      <ModalDonarPago abierto={modalDonar} onClose={() => setModalDonar(false)} usuario={usuario} perfilActual={perfilActual} tipoInicial={tipoDonacion} eventos={eventos} recargarTodo={cargarTodo} />
+    </div>
+  );
+}
