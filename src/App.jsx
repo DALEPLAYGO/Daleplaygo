@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio, Users, Award } from 'lucide-react';
+import { Trophy, Plus, Flame, Shield, Zap, Gamepad2, LogIn, LogOut, ShieldCheck, Radio, Users, Award, HeartHandshake } from 'lucide-react';
 import { Modales } from './Modales';
 import { VistaLiga } from './VistaLiga';
 import { VistaTorneos } from './VistaTorneos';
@@ -8,6 +8,7 @@ import { PanelAuthAdmin } from './PanelAuthAdmin';
 import { StreamsEnVivo } from './StreamsEnVivo';
 import { VistaEquipos } from './VistaEquipos';
 import { VistaRanking } from './VistaRanking';
+import { BannerAuspiciadoresRotativo, ModalDonarPago, PanelAuspiciador } from './AuspiciadoresDonaciones';
 
 const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
@@ -23,6 +24,7 @@ export default function App() {
   const [usuario, setUsuario] = useState(null);
   const [perfilActual, setPerfilActual] = useState(null);
   const [perfiles, setPerfiles] = useState([]);
+  const [pagos, setPagos] = useState([]);
   const [equipos, setEquipos] = useState([]);
   const [miembrosEquipo, setMiembrosEquipo] = useState([]);
   const [eventos, setEventos] = useState([]);
@@ -39,9 +41,10 @@ export default function App() {
   const [modalAuth, setModalAuth] = useState(false);
   const [modoAuth, setModoAuth] = useState('login');
   const [modalAdmin, setModalAdmin] = useState(false);
+  const [modalDonar, setModalDonar] = useState(false);
+  const [tipoDonacion, setTipoDonacion] = useState('donacion');
   const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', fecha_inicio: '', caster_id: null });
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState('');
-  const [nombreEquipo, setNombreEquipo] = useState('');
   const [telefonoEquipo, setTelefonoEquipo] = useState('');
   const [nuevoPartido, setNuevoPartido] = useState({ jornada: 1, equipo_a: '', equipo_b: '' });
 
@@ -84,11 +87,13 @@ export default function App() {
       if (new URLSearchParams(window.location.search).get('equipo')) { setModoAuth('registro'); setModalAuth(true); }
     }
 
+    const { data: pgs } = await supabase.from('pagos_donaciones').select('*').order('creado_en', { ascending: false });
     const { data: eqs } = await supabase.from('equipos').select('*');
     const { data: mbs } = await supabase.from('miembros_equipo').select('*');
     const { data: ev } = await supabase.from('eventos').select('*').order('creado_en', { ascending: false });
     const { data: part } = await supabase.from('participantes').select('*').order('puntos', { ascending: false });
     const { data: mat } = await supabase.from('partidos').select('*').order('jornada', { ascending: true });
+    setPagos(pgs || []);
     setEquipos(eqs || []);
     setMiembrosEquipo(mbs || []);
     setEventos(ev || []);
@@ -144,20 +149,23 @@ export default function App() {
   async function handleInscribir(e) {
     e.preventDefault();
     if (!usuario) { setModalInscribir(null); setModalAuth(true); return; }
-    if (!nombreEquipo.trim() || !modalInscribir) return;
+    if (!modalInscribir) return;
+
+    const eqElegido = misEquiposUsuario.find(x => x.id === equipoSeleccionadoId);
+    if (!eqElegido) return alert('Debes seleccionar un equipo constituido oficialmente en la plataforma.');
+
     const prefijo = perfilActual?.codigo_pais || '+569';
     const numeroCompleto = `${prefijo} ${telefonoEquipo.trim()}`;
-    const eqElegido = equipos.find(x => x.id === equipoSeleccionadoId);
 
     const { error } = await supabase.from('participantes').insert([{
       evento_id: modalInscribir.id,
       usuario_id: usuario.id,
-      equipo_id: eqElegido ? eqElegido.id : null,
-      logo_url: eqElegido ? eqElegido.logo_url : null,
-      nombre_equipo: nombreEquipo.trim(),
+      equipo_id: eqElegido.id,
+      logo_url: eqElegido.logo_url || null,
+      nombre_equipo: eqElegido.nombre,
       telefono: numeroCompleto
     }]);
-    if (!error) { setNombreEquipo(''); setTelefonoEquipo(''); setEquipoSeleccionadoId(''); setModalInscribir(null); cargarTodo(); }
+    if (!error) { setTelefonoEquipo(''); setEquipoSeleccionadoId(''); setModalInscribir(null); cargarTodo(); }
     else alert('Error: ' + error?.message);
   }
 
@@ -198,6 +206,8 @@ export default function App() {
   const esAdmin = perfilActual?.rol === 'admin';
   const puedeCrear = esAdmin || perfilActual?.rol === 'creador';
   const casters = perfiles.filter(p => p.rol === 'caster');
+  const auspiciadores = perfiles.filter(p => p.rol === 'auspiciador');
+  const pagosPendientesCount = pagos.filter(p => p.estado === 'pendiente').length;
   const hayCasterEnVivo = casters.some(c => c.en_vivo && c.stream_url);
   const misIdsEq = usuario ? miembrosEquipo.filter(m => m.usuario_id === usuario.id).map(m => m.equipo_id) : [];
   const misEquiposUsuario = equipos.filter(eq => misIdsEq.includes(eq.id));
@@ -208,20 +218,28 @@ export default function App() {
   const partidosLigaActual = partidos.filter(m => m.evento_id === ligaSeleccionada);
     return (
     <div className="min-h-screen bg-[#07090F] text-gray-100 font-sans pb-20">
-      <nav className="sticky top-0 z-40 bg-[#07090F]/90 backdrop-blur-xl border-b border-cyan-500/20 px-4 py-3.5 shadow-lg">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <nav className="sticky top-0 z-40 bg-[#07090F]/90 backdrop-blur-xl border-b border-cyan-500/20 px-3 py-3 shadow-lg">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F]"><Zap className="w-5 h-5 fill-current" /></div>
-            <div><span className="font-black text-lg sm:text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span><span className="text-[9px] font-bold tracking-widest text-purple-400 uppercase">{perfilActual ? `${perfilActual.gamertag} (${perfilActual.rol})` : 'Esports Arena'}</span></div>
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F]"><Zap className="w-4 h-4 fill-current" /></div>
+            <div><span className="font-black text-base sm:text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span><span className="text-[9px] font-bold tracking-widest text-purple-400 uppercase">{perfilActual ? `${perfilActual.gamertag} (${perfilActual.rol})` : 'Esports Arena'}</span></div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => { setTipoDonacion('donacion'); setModalDonar(true); }} className="flex items-center gap-1 bg-gradient-to-r from-amber-400 to-orange-500 text-black font-black px-2.5 py-2 rounded-xl text-[11px] shadow">
+              <HeartHandshake className="w-3.5 h-3.5" /><span>Donar</span>
+            </button>
             {perfilActual?.rol === 'caster' && (
-              <button onClick={toggleDirectoCaster} className={`flex items-center gap-1 font-black px-3 py-2 rounded-xl text-xs ${perfilActual.en_vivo ? 'bg-rose-600 text-white' : 'bg-white/10 text-gray-300'}`}><Radio className="w-3.5 h-3.5" /><span>{perfilActual.en_vivo ? 'En Vivo' : 'Off'}</span></button>
+              <button onClick={toggleDirectoCaster} className={`flex items-center gap-1 font-black px-2.5 py-2 rounded-xl text-[11px] ${perfilActual.en_vivo ? 'bg-rose-600 text-white' : 'bg-white/10 text-gray-300'}`}><Radio className="w-3.5 h-3.5" /><span>{perfilActual.en_vivo ? 'Vivo' : 'Off'}</span></button>
             )}
-            {esAdmin && <button onClick={() => setModalAdmin(true)} className="flex items-center gap-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black px-3 py-2 rounded-xl text-xs"><ShieldCheck className="w-4 h-4" /><span>Admin</span></button>}
-            {puedeCrear && <button onClick={() => setModalCrear(true)} className="flex items-center gap-1 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-3 py-2 rounded-xl text-xs"><Plus className="w-4 h-4 stroke-[3]" /><span>Crear</span></button>}
+            {esAdmin && (
+              <button onClick={() => setModalAdmin(true)} className="relative flex items-center gap-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black px-2.5 py-2 rounded-xl text-[11px]">
+                <ShieldCheck className="w-4 h-4" /><span>Admin</span>
+                {pagosPendientesCount > 0 && <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">{pagosPendientesCount}</span>}
+              </button>
+            )}
+            {puedeCrear && <button onClick={() => setModalCrear(true)} className="flex items-center gap-1 bg-gradient-to-r from-[#00F0FF] to-[#8B5CF6] text-[#07090F] font-black px-2.5 py-2 rounded-xl text-[11px]"><Plus className="w-3.5 h-3.5 stroke-[3]" /><span>Crear</span></button>}
             {!usuario ? (
-              <button onClick={() => setModalAuth(true)} className="flex items-center gap-1.5 bg-white/10 border border-white/15 text-white font-bold px-3.5 py-2 rounded-xl text-xs"><LogIn className="w-4 h-4 text-[#00F0FF]" /><span>Entrar</span></button>
+              <button onClick={() => setModalAuth(true)} className="flex items-center gap-1 bg-white/10 border border-white/15 text-white font-bold px-3 py-2 rounded-xl text-[11px]"><LogIn className="w-3.5 h-3.5 text-[#00F0FF]" /><span>Entrar</span></button>
             ) : (
               <button onClick={cerrarSesion} className="p-2 rounded-xl bg-white/10 text-gray-300"><LogOut className="w-4 h-4" /></button>
             )}
@@ -237,12 +255,21 @@ export default function App() {
           </div>
         )}
 
+        <PanelAuspiciador
+          perfilActual={perfilActual}
+          abrirDonar={() => { setTipoDonacion('donacion'); setModalDonar(true); }}
+          abrirAuspiciarTorneo={() => { setTipoDonacion('auspicio_torneo'); setModalDonar(true); }}
+          recargarTodo={cargarTodo}
+        />
+
+        <BannerAuspiciadoresRotativo auspiciadores={auspiciadores} />
+
         <StreamsEnVivo casters={casters} />
 
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> TORNEOS 64 EQUIPOS • RULETA LIGA • RANGOS GOLD</div>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> EQUIPOS OFICIALES • RULETA LIGA • RANGOS GOLD</div>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">Domina la Arena en <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">DALEPLAYGO</span> y sube a Gold.</h1>
-          <p className="text-gray-300 text-sm sm:text-base mb-6">Compite en Valorant Mobile, Mobile Legends, Free Fire, Clash Royale y FC Mobile.</p>
+          <p className="text-gray-300 text-sm sm:text-base mb-6">Compite con tu equipo registrado en Valorant Mobile, Mobile Legends, Free Fire, Clash Royale y FC Mobile.</p>
           {!usuario && <button onClick={() => { setModoAuth('registro'); setModalAuth(true); }} className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-xs sm:text-sm">Crear Cuenta Gratis</button>}
         </div>
 
@@ -275,9 +302,3 @@ export default function App() {
           <VistaRanking equipos={equipos} perfiles={perfiles} />
         )}
       </div>
-
-      <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} misEquiposUsuario={misEquiposUsuario} casters={casters} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} equipoSeleccionadoId={equipoSeleccionadoId} setEquipoSeleccionadoId={setEquipoSeleccionadoId} nombreEquipo={nombreEquipo} setNombreEquipo={setNombreEquipo} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
-      <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} recargarPerfiles={cargarTodo} />
-    </div>
-  );
-}
