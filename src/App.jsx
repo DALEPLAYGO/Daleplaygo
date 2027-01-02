@@ -43,7 +43,7 @@ export default function App() {
   const [modalAdmin, setModalAdmin] = useState(false);
   const [modalDonar, setModalDonar] = useState(false);
   const [tipoDonacion, setTipoDonacion] = useState('donacion');
-  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', fecha_inicio: '', caster_id: null });
+  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga:, fecha_inicio: '', caster_id: null });
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState('');
   const [telefonoEquipo, setTelefonoEquipo] = useState('');
   const [nuevoPartido, setNuevoPartido] = useState({ jornada: 1, equipo_a: '', equipo_b: '' });
@@ -137,10 +137,33 @@ export default function App() {
   async function handleCrearEvento(e) {
     e.preventDefault();
     if (!nuevoEvento.titulo.trim()) return;
-    const { data, error } = await supabase.from('eventos').insert([{ ...nuevoEvento, creador_email: usuario?.email }]).select();
+
+    const { cantidad_ligas, cupos_por_liga, ...baseEvento } = nuevoEvento;
+    const filasInsertar = [];
+
+    if (baseEvento.formato === 'liga' && cantidad_ligas > 1) {
+      for (let i = 0; i < cantidad_ligas; i++) {
+        const cupoDiv = cupos_por_liga[i] || 10;
+        filasInsertar.push({
+          ...baseEvento,
+          titulo: `${baseEvento.titulo.trim()} - Liga ${i + 1} (${cupoDiv} Eq)`,
+          cupos_max: cupoDiv,
+          creador_email: usuario?.email
+        });
+      }
+    } else {
+      const cupoUnico = baseEvento.formato === 'liga' ? (cupos_por_liga[0] || baseEvento.cupos_max) : baseEvento.cupos_max;
+      filasInsertar.push({
+        ...baseEvento,
+        cupos_max: cupoUnico,
+        creador_email: usuario?.email
+      });
+    }
+
+    const { data, error } = await supabase.from('eventos').insert(filasInsertar).select();
     if (!error && data) {
       setModalCrear(false);
-      setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', fecha_inicio: '', caster_id: null });
+      setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga:, fecha_inicio: '', caster_id: null });
       if (data[0].formato === 'liga') { setPestana('liga'); setLigaSeleccionada(data[0].id); }
       cargarTodo();
     } else alert('Error: ' + error?.message);
@@ -153,6 +176,14 @@ export default function App() {
 
     const eqElegido = misEquiposUsuario.find(x => x.id === equipoSeleccionadoId);
     if (!eqElegido) return alert('Debes seleccionar un equipo constituido oficialmente en la plataforma.');
+
+    const inscritosActuales = participantes.filter(p => p.evento_id === modalInscribir.id);
+    if (modalInscribir.cupos_max && inscritosActuales.length >= modalInscribir.cupos_max) {
+      return alert(`Cupos llenos (${modalInscribir.cupos_max} equipos maximo).`);
+    }
+    if (inscritosActuales.some(p => p.equipo_id === eqElegido.id)) {
+      return alert('Este equipo ya esta inscrito en este evento.');
+    }
 
     const prefijo = perfilActual?.codigo_pais || '+569';
     const numeroCompleto = `${prefijo} ${telefonoEquipo.trim()}`;
@@ -220,7 +251,7 @@ export default function App() {
     <div className="min-h-screen bg-[#07090F] text-gray-100 font-sans pb-20">
       <nav className="sticky top-0 z-40 bg-[#07090F]/90 backdrop-blur-xl border-b border-cyan-500/20 px-3 py-3 shadow-lg">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-2">
+          <div onClick={() => { if (esAdmin) setModalAdmin(true); }} className={`flex items-center gap-2 ${esAdmin ? 'cursor-pointer' : ''}`}>
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00F0FF] via-blue-500 to-[#8B5CF6] flex items-center justify-center font-black text-[#07090F]"><Zap className="w-4 h-4 fill-current" /></div>
             <div><span className="font-black text-base sm:text-xl tracking-wider text-white block leading-none">DALEPLAY<span className="text-[#00F0FF]">GO</span></span><span className="text-[9px] font-bold tracking-widest text-purple-400 uppercase">{perfilActual ? `${perfilActual.gamertag} (${perfilActual.rol})` : 'Esports Arena'}</span></div>
           </div>
@@ -262,7 +293,7 @@ export default function App() {
           recargarTodo={cargarTodo}
         />
 
-        <BannerAuspiciadoresRotativo auspiciadores={auspiciadores} />
+        <BannerAuspiciadoresRotativo auspiciadores={auspiciadores} esAdmin={esAdmin} recargarTodo={cargarTodo} />
 
         <StreamsEnVivo casters={casters} />
 
@@ -302,9 +333,3 @@ export default function App() {
           <VistaRanking equipos={equipos} perfiles={perfiles} />
         )}
       </div>
-            <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} misEquiposUsuario={misEquiposUsuario} casters={casters} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} equipoSeleccionadoId={equipoSeleccionadoId} setEquipoSeleccionadoId={setEquipoSeleccionadoId} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} irACrearEquipo={() => setPestana('equipos')} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
-      <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} pagos={pagos} recargarPerfiles={cargarTodo} />
-      <ModalDonarPago abierto={modalDonar} onClose={() => setModalDonar(false)} usuario={usuario} perfilActual={perfilActual} tipoInicial={tipoDonacion} eventos={eventos} recargarTodo={cargarTodo} />
-    </div>
-  );
-}
