@@ -1,10 +1,10 @@
 import React from 'react';
-import { X, Phone, Calendar, Tv } from 'lucide-react';
+import { X, Phone, Calendar, Tv, ShieldAlert, Users } from 'lucide-react';
 
 export function Modales({
   JUEGOS, perfilActual, misEquiposUsuario, casters,
   modalCrear, setModalCrear, nuevoEvento, setNuevoEvento, handleCrearEvento,
-  modalInscribir, setModalInscribir, equipoSeleccionadoId, setEquipoSeleccionadoId, nombreEquipo, setNombreEquipo, telefonoEquipo, setTelefonoEquipo, handleInscribir,
+  modalInscribir, setModalInscribir, equipoSeleccionadoId, setEquipoSeleccionadoId, telefonoEquipo, setTelefonoEquipo, handleInscribir, irACrearEquipo,
   modalPartido, setModalPartido, nuevoPartido, setNuevoPartido, handleCrearPartido,
   participantesLigaActual
 }) {
@@ -57,8 +57,8 @@ export function Modales({
             )}
 
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Nombre del Evento (ej. MOBA 5vs5)</label>
-              <input required placeholder="Ej. MOBA 5vs5 Copa Oficial" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              <label className="block text-xs text-gray-400 mb-1">Nombre del Evento</label>
+              <input required placeholder="Ej. Liga Mobile Legends 5vs5" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
             </div>
 
             <div>
@@ -67,11 +67,11 @@ export function Modales({
             </div>
 
             <div>
-              <label className="block text-xs text-rose-300 font-bold mb-1 flex items-center gap-1"><Tv className="w-3.5 h-3.5" /> Caster Oficial del Torneo (Opcional)</label>
+              <label className="block text-xs text-rose-300 font-bold mb-1 flex items-center gap-1"><Tv className="w-3.5 h-3.5" /> Caster Oficial (Opcional)</label>
               <select value={nuevoEvento.caster_id || ''} onChange={e => setNuevoEvento({ ...nuevoEvento, caster_id: e.target.value || null })} className="w-full bg-[#0B0E14] border border-rose-500/30 rounded-xl px-3 py-2.5 text-xs text-white font-bold">
                 <option value="">-- Sin caster asignado --</option>
                 {(casters || []).map(c => (
-                  <option key={c.id} value={c.id}>{c.gamertag} ({c.en_vivo ? 'EN VIVO' : 'Canal Oficial'})</option>
+                  <option key={c.id} value={c.id}>{c.gamertag}</option>
                 ))}
               </select>
             </div>
@@ -96,40 +96,48 @@ export function Modales({
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <form onSubmit={handleInscribir} className="bg-[#131822] border border-[#2A3447] rounded-2xl w-full max-w-md p-6 space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="font-bold text-lg">Inscribirse a {modalInscribir.titulo}</h3>
+              <h3 className="font-bold text-lg">Inscribir Equipo Oficial</h3>
               <button type="button" onClick={() => setModalInscribir(null)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
-            {misEquiposUsuario && misEquiposUsuario.length > 0 && (
-              <div>
-                <label className="block text-xs text-cyan-300 font-bold mb-1">Selecciona tu Equipo Registrado (Con Logo PNG)</label>
-                <select
-                  value={equipoSeleccionadoId}
-                  onChange={e => {
-                    setEquipoSeleccionadoId(e.target.value);
-                    const eqObj = misEquiposUsuario.find(x => x.id === e.target.value);
-                    if (eqObj) setNombreEquipo(eqObj.nombre);
-                  }}
-                  className="w-full bg-[#0B0E14] border border-cyan-500/40 rounded-xl px-3 py-2.5 text-sm text-white font-bold"
-                >
-                  <option value="">-- Escribir nombre manual --</option>
-                  {misEquiposUsuario.map(eq => (
-                    <option key={eq.id} value={eq.id}>[{eq.tag}] {eq.nombre} (Cod: {eq.codigo})</option>
-                  ))}
-                </select>
+
+            {(!misEquiposUsuario || misEquiposUsuario.length === 0) ? (
+              <div className="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-5 text-center space-y-3">
+                <ShieldAlert className="w-10 h-10 text-amber-400 mx-auto" />
+                <h4 className="font-black text-base text-white">No tienes un equipo constituido</h4>
+                <p className="text-xs text-gray-300">
+                  En <b>DALEPLAYGO</b> solo pueden participar equipos creados oficialmente en la plataforma (con su codigo y roster). No se permiten nombres ficticios.
+                </p>
+                <button type="button" onClick={() => { setModalInscribir(null); irACrearEquipo(); }} className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-[#07090F] font-black text-xs flex items-center justify-center gap-1.5">
+                  <Users className="w-4 h-4" /> Ir a Crear o Unirme a un Equipo
+                </button>
               </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs text-cyan-300 font-bold mb-1">Selecciona tu Equipo Constituido</label>
+                  <select
+                    required
+                    value={equipoSeleccionadoId}
+                    onChange={e => setEquipoSeleccionadoId(e.target.value)}
+                    className="w-full bg-[#0B0E14] border border-cyan-500/40 rounded-xl px-3.5 py-3 text-sm text-white font-black"
+                  >
+                    <option value="">-- Elige tu equipo oficial --</option>
+                    {misEquiposUsuario.map(eq => (
+                      <option key={eq.id} value={eq.id}>[{eq.tag}] {eq.nombre} • Cod #{eq.codigo}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1 flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-[#00F0FF]" /> WhatsApp del Capitan ({perfilActual?.pais || 'Chile'})</label>
+                  <div className="flex items-center bg-[#0B0E14] border border-[#2A3447] rounded-xl overflow-hidden">
+                    <span className="px-3.5 py-2.5 bg-[#1E2634] text-[#00F0FF] font-black text-sm select-none">{prefijo}</span>
+                    <input required type="tel" placeholder="12345678" value={telefonoEquipo} onChange={e => setTelefonoEquipo(e.target.value)} className="w-full bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none" />
+                  </div>
+                </div>
+                <button type="submit" className="w-full py-3 rounded-xl bg-[#00F0FF] text-[#0B0E14] font-black text-sm">Inscribir Equipo Oficial</button>
+              </>
             )}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">Nombre del Equipo o Jugador</label>
-              <input required placeholder="Ej. S8 Esports" value={nombreEquipo} onChange={e => setNombreEquipo(e.target.value)} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
-            </div>
-            <div>
-              <label className="block text-xs text-gray-400 mb-1 flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-[#00F0FF]" /> WhatsApp de Contacto ({perfilActual?.pais || 'Chile'})</label>
-              <div className="flex items-center bg-[#0B0E14] border border-[#2A3447] rounded-xl overflow-hidden">
-                <span className="px-3.5 py-2.5 bg-[#1E2634] text-[#00F0FF] font-black text-sm select-none">{prefijo}</span>
-                <input required type="tel" placeholder="12345678" value={telefonoEquipo} onChange={e => setTelefonoEquipo(e.target.value)} className="w-full bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none" />
-              </div>
-            </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-[#00F0FF] text-[#0B0E14] font-black text-sm">Confirmar Inscripcion</button>
           </form>
         </div>
       )}
