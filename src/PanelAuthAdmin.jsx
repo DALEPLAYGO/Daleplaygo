@@ -213,5 +213,23 @@ export function PanelAuthAdmin({
                       <div className="flex flex-wrap gap-1.5">
                         {u.banner_url && (
                           <button onClick={() => eliminarBannerUsuario(u.id)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-black">
-                            <Trash2 className="w-3.5 h-3.5" /> Eliminar Banner
-                            
+                                                        <Trash2 className="w-3.5 h-3.5" /> Eliminar Banner
+                          </button>
+                        )}
+                        {u.rol !== 'creador' ? (
+                          <button onClick={() => cambiarRol(u.id, 'creador')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black"><UserPlus className="w-3.5 h-3.5" /> Dar Poder Creador</button>
+                        ) : (
+                          <button onClick={() => cambiarRol(u.id, 'usuario')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black"><Ban className="w-3.5 h-3.5" /> Quitar Poder</button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
