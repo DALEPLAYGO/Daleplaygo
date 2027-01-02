@@ -10,7 +10,7 @@ export function Modales({
 }) {
   const prefijo = perfilActual?.codigo_pais || '+569';
   const cantDivisiones = nuevoEvento.cantidad_ligas || 1;
-  const cuposPorLiga = nuevoEvento.cupos_por_liga ||;
+  const cuposPorLiga = Array.isArray(nuevoEvento.cupos_por_liga) ? nuevoEvento.cupos_por_liga :;
 
   function cambiarCantidadLigas(num) {
     setNuevoEvento({ ...nuevoEvento, cantidad_ligas: num });
