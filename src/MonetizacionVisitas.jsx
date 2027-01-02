@@ -41,26 +41,49 @@ export function ContadorVisitas({ esAdmin }) {
   );
 }
 
-export function BloqueAnuncioPublicitario({ slotId = 'BANNER-PRINCIPAL', abrirAuspiciar }) {
+export function BloqueAnuncioPublicitario({ slotId = 'BANNER-PRINCIPAL' }) {
+  useEffect(() => {
+    // 1. Cargar Social Bar (1 sola vez por sesion)
+    if (!document.getElementById('adsterra-social-bar')) {
+      const socialScript = document.createElement('script');
+      socialScript.id = 'adsterra-social-bar';
+      socialScript.setAttribute('data-cfasync', 'false');
+      socialScript.src = 'https://czernik.org/14/f753ea03808f3d5f954d608f0b0edeed';
+      document.body.appendChild(socialScript);
+    }
+
+    // 2. Cargar Banner 320x50 dentro de la caja publicitaria
+    const contenedor = document.getElementById(`ad-container-${slotId}`);
+    if (!contenedor || contenedor.dataset.cargado === '1') return;
+    contenedor.dataset.cargado = '1';
+    contenedor.innerHTML = '';
+
+    const conf = document.createElement('script');
+    conf.type = 'text/javascript';
+    conf.innerHTML = `
+      atOptions = {
+        'key' : '59c0f8df6b1b80f0463e2531f7ce5163',
+        'format' : 'iframe',
+        'height' : 50,
+        'width' : 320,
+        'params' : {}
+      };
+    `;
+
+    const bannerScript = document.createElement('script');
+    bannerScript.setAttribute('data-cfasync', 'false');
+    bannerScript.src = 'https://czernik.org/22/59c0f8df6b1b80f0463e2531f7ce5163';
+
+    contenedor.appendChild(conf);
+    contenedor.appendChild(bannerScript);
+  }, [slotId]);
+
   return (
-    <div className="my-6 bg-[#0B0F19] border border-dashed border-white/15 rounded-2xl p-4 text-center space-y-1.5">
+    <div className="my-5 bg-[#0B0F19] border border-white/10 rounded-2xl p-3 text-center space-y-1.5 overflow-hidden">
       <span className="text-[9px] font-black uppercase tracking-widest text-gray-500 block">
-        Espacio Publicitario • {slotId}
+        Publicidad Oficial • {slotId}
       </span>
-      <div id={`ad-container-${slotId}`} className="min-h-[70px] flex flex-col items-center justify-center">
-        <p className="text-xs text-gray-400 font-bold">
-          Anuncia tu marca, tienda gamer o torneo aqui frente a miles de jugadores.
-        </p>
-        {abrirAuspiciar && (
-          <button
-            type="button"
-            onClick={abrirAuspiciar}
-            className="mt-1.5 px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-black text-[11px] hover:bg-amber-500 hover:text-black transition"
-          >
-            Publicar mi Anuncio / Auspiciar
-          </button>
-        )}
-      </div>
+      <div id={`ad-container-${slotId}`} className="min-h-[55px] flex items-center justify-center overflow-x-auto" />
     </div>
   );
 }
