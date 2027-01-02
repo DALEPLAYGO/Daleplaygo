@@ -43,7 +43,7 @@ export default function App() {
   const [modalAdmin, setModalAdmin] = useState(false);
   const [modalDonar, setModalDonar] = useState(false);
   const [tipoDonacion, setTipoDonacion] = useState('donacion');
-  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga:, fecha_inicio: '', caster_id: null });
+  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga: new Array(4).fill(10), fecha_inicio: '', caster_id: null });
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState('');
   const [telefonoEquipo, setTelefonoEquipo] = useState('');
   const [nuevoPartido, setNuevoPartido] = useState({ jornada: 1, equipo_a: '', equipo_b: '' });
@@ -163,7 +163,8 @@ export default function App() {
     const { data, error } = await supabase.from('eventos').insert(filasInsertar).select();
     if (!error && data) {
       setModalCrear(false);
-      setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga:, fecha_inicio: '', caster_id: null });
+       setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga: new Array(4).fill(10), fecha_inicio: '', caster_id: null });
+
       if (data[0].formato === 'liga') { setPestana('liga'); setLigaSeleccionada(data[0].id); }
       cargarTodo();
     } else alert('Error: ' + error?.message);
