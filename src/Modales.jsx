@@ -132,6 +132,33 @@ export function Modales({
                     ))}
                   </select>
                 </div>
-
-                <div>
-                
+                            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-lg">Programar Partido Manual</h3>
+              <button type="button" onClick={() => setModalPartido(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Jornada</label>
+              <input type="number" min="1" max="30" value={nuevoPartido.jornada} onChange={e => setNuevoPartido({ ...nuevoPartido, jornada: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Equipo Local</label>
+              <select required value={nuevoPartido.equipo_a} onChange={e => setNuevoPartido({ ...nuevoPartido, equipo_a: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white">
+                <option value="">Selecciona equipo...</option>
+                {participantesLigaActual.map(p => <option key={p.id} value={p.nombre_equipo}>{p.nombre_equipo}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Equipo Visitante</label>
+              <select required value={nuevoPartido.equipo_b} onChange={e => setNuevoPartido({ ...nuevoPartido, equipo_b: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-sm text-white">
+                <option value="">Selecciona equipo...</option>
+                {participantesLigaActual.map(p => <option key={p.id} value={p.nombre_equipo}>{p.nombre_equipo}</option>)}
+              </select>
+            </div>
+            <button type="submit" className="w-full py-3 rounded-xl bg-[#7C3AED] text-white font-black text-sm">Guardar Enfrentamiento</button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+          }
+          
