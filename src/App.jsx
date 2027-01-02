@@ -14,10 +14,13 @@ const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA', color: 'from-cyan-500 to-purple-600' },
   { id: 'Mobile Legends', nombre: 'Mobile Legends', tag: 'MOBA 5v5', color: 'from-blue-600 to-indigo-900' },
   { id: 'Free Fire', nombre: 'Free Fire', tag: 'BATTLE ROYALE', color: 'from-orange-500 to-red-800' },
+  { id: 'COD Mobile 5vs5', nombre: 'COD Mobile 5vs5', tag: 'MULTIPLAYER 5v5', color: 'from-yellow-500 to-amber-900' },
+  { id: 'COD Mobile BR', nombre: 'COD Mobile BR', tag: 'BATTLE ROYALE', color: 'from-amber-600 to-stone-900' },
   { id: 'Valorant Mobile', nombre: 'Valorant Mobile', tag: 'SHOOTER 5v5', color: 'from-rose-600 to-slate-900' },
   { id: 'Clash Royale', nombre: 'Clash Royale', tag: '1v1 DUEL', color: 'from-sky-500 to-blue-800' },
   { id: 'FC Mobile', nombre: 'FC Mobile', tag: 'DEPORTES', color: 'from-emerald-500 to-teal-900' }
 ];
+
 const JUEGOS = JUEGOS_CARDS.map(j => j.id);
 
 export default function App() {
