@@ -9,6 +9,7 @@ import { StreamsEnVivo } from './StreamsEnVivo';
 import { VistaEquipos } from './VistaEquipos';
 import { VistaRanking } from './VistaRanking';
 import { BannerAuspiciadoresRotativo, ModalDonarPago, PanelAuspiciador } from './AuspiciadoresDonaciones';
+import { ContadorVisitas, BloqueAnuncioPublicitario } from './MonetizacionVisitas';
 
 const JUEGOS_CARDS = [
   { id: 'Todos', nombre: 'Todos los Juegos', tag: 'ARENA GLOBAL', color: 'from-cyan-500 via-blue-600 to-purple-700' },
@@ -21,7 +22,6 @@ const JUEGOS_CARDS = [
   { id: 'Clash Royale', nombre: 'Clash Royale', tag: '1v1 DUEL', color: 'from-sky-500 to-blue-800' },
   { id: 'FC Mobile', nombre: 'FC Mobile', tag: 'DEPORTES', color: 'from-emerald-500 to-teal-900' }
 ];
-
 const JUEGOS = JUEGOS_CARDS.map(j => j.id);
 
 export default function App() {
@@ -47,7 +47,7 @@ export default function App() {
   const [modalAdmin, setModalAdmin] = useState(false);
   const [modalDonar, setModalDonar] = useState(false);
   const [tipoDonacion, setTipoDonacion] = useState('donacion');
-  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga: new Array(4).fill(10), fecha_inicio: '', caster_id: null });
+  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', juego: 'Honor of Kings', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga: new Array(4).fill(10), fecha_inicio: '', caster_id: null });
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState('');
   const [telefonoEquipo, setTelefonoEquipo] = useState('');
   const [nuevoPartido, setNuevoPartido] = useState({ jornada: 1, equipo_a: '', equipo_b: '' });
@@ -167,8 +167,7 @@ export default function App() {
     const { data, error } = await supabase.from('eventos').insert(filasInsertar).select();
     if (!error && data) {
       setModalCrear(false);
-       setNuevoEvento({ titulo: '', juego: 'Mobile Legends', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga: new Array(4).fill(10), fecha_inicio: '', caster_id: null });
-
+      setNuevoEvento({ titulo: '', juego: 'Honor of Kings', formato: 'torneo', premio: '$50 USD', cupos_max: 16, bracket_tipo: 'Sin Lower Bracket', liga_vueltas: 'Solo Ida', cantidad_ligas: 1, cupos_por_liga: new Array(4).fill(10), fecha_inicio: '', caster_id: null });
       if (data[0].formato === 'liga') { setPestana('liga'); setLigaSeleccionada(data[0].id); }
       cargarTodo();
     } else alert('Error: ' + error?.message);
@@ -300,22 +299,28 @@ export default function App() {
 
         <BannerAuspiciadoresRotativo auspiciadores={auspiciadores} esAdmin={esAdmin} recargarTodo={cargarTodo} />
 
+        <div className="mb-4 flex justify-end">
+          <ContadorVisitas esAdmin={esAdmin} />
+        </div>
+
+        <BloqueAnuncioPublicitario slotId="ARENA-TOP" abrirAuspiciar={() => { setTipoDonacion('donacion'); setModalDonar(true); }} />
+
         <StreamsEnVivo casters={casters} />
 
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#090D16] border border-purple-500/30 p-6 sm:p-10 shadow-2xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4"><Flame className="w-4 h-4 text-orange-400" /> EQUIPOS OFICIALES • RULETA LIGA • RANGOS GOLD</div>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">Domina la Arena en <span className="bg-gradient-to-r from-[#00F0FF] via-cyan-300 to-[#A855F7] bg-clip-text text-transparent">DALEPLAYGO</span> y sube a Gold.</h1>
-          <p className="text-gray-300 text-sm sm:text-base mb-6">Compite con tu equipo registrado en Valorant Mobile, Mobile Legends, Free Fire, Clash Royale y FC Mobile.</p>
+          <p className="text-gray-300 text-sm sm:text-base mb-6">Compite con tu equipo registrado en Honor of Kings, COD Mobile, Valorant Mobile, Mobile Legends, Free Fire, Clash Royale y FC Mobile.</p>
           {!usuario && <button onClick={() => { setModoAuth('registro'); setModalAuth(true); }} className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#00F0FF] to-cyan-400 text-[#07090F] font-black text-xs sm:text-sm">Crear Cuenta Gratis</button>}
         </div>
 
         <div className="mt-8 mb-6">
           <h2 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-1.5 mb-3"><Gamepad2 className="w-4 h-4 text-[#00F0FF]" /> Elige tu Arena de Juego</h2>
-          <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             {JUEGOS_CARDS.map(j => (
-              <button key={j.id} onClick={() => setJuegoFiltro(j.id)} className={`relative overflow-hidden min-w-[145px] p-4 rounded-2xl text-left border ${juegoFiltro === j.id ? 'border-[#00F0FF] scale-[1.02]' : 'border-white/10 opacity-80'}`}>
+              <button key={j.id} onClick={() => setJuegoFiltro(j.id)} className={`relative overflow-hidden p-3.5 rounded-2xl text-left border transition ${juegoFiltro === j.id ? 'border-[#00F0FF] scale-[1.02]' : 'border-white/10 opacity-80'}`}>
                 <div className={`absolute inset-0 bg-gradient-to-br ${j.color} ${juegoFiltro === j.id ? 'opacity-90' : 'opacity-45'}`}></div>
-                <div className="relative z-10"><span className="inline-block text-[9px] font-black px-2 py-0.5 rounded bg-black/40 text-white mb-2">{j.tag}</span><p className="font-black text-sm text-white">{j.nombre}</p></div>
+                <div className="relative z-10"><span className="inline-block text-[9px] font-black px-2 py-0.5 rounded bg-black/40 text-white mb-1.5">{j.tag}</span><p className="font-black text-xs sm:text-sm text-white">{j.nombre}</p></div>
               </button>
             ))}
           </div>
@@ -338,10 +343,3 @@ export default function App() {
           <VistaRanking equipos={equipos} perfiles={perfiles} />
         )}
       </div>
-            <Modales JUEGOS={JUEGOS} perfilActual={perfilActual} misEquiposUsuario={misEquiposUsuario} casters={casters} modalCrear={modalCrear} setModalCrear={setModalCrear} nuevoEvento={nuevoEvento} setNuevoEvento={setNuevoEvento} handleCrearEvento={handleCrearEvento} modalInscribir={modalInscribir} setModalInscribir={setModalInscribir} equipoSeleccionadoId={equipoSeleccionadoId} setEquipoSeleccionadoId={setEquipoSeleccionadoId} telefonoEquipo={telefonoEquipo} setTelefonoEquipo={setTelefonoEquipo} handleInscribir={handleInscribir} irACrearEquipo={() => setPestana('equipos')} modalPartido={modalPartido} setModalPartido={setModalPartido} nuevoPartido={nuevoPartido} setNuevoPartido={setNuevoPartido} handleCrearPartido={handleCrearPartido} participantesLigaActual={participantesLigaActual} />
-      <PanelAuthAdmin modalAuth={modalAuth} setModalAuth={setModalAuth} modoAuth={modoAuth} setModoAuth={setModoAuth} onLoginExitoso={cargarTodo} modalAdmin={modalAdmin} setModalAdmin={setModalAdmin} perfiles={perfiles} pagos={pagos} recargarPerfiles={cargarTodo} />
-      <ModalDonarPago abierto={modalDonar} onClose={() => setModalDonar(false)} usuario={usuario} perfilActual={perfilActual} tipoInicial={tipoDonacion} eventos={eventos} recargarTodo={cargarTodo} />
-    </div>
-  );
-}
-
