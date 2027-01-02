@@ -9,6 +9,18 @@ export function Modales({
   participantesLigaActual
 }) {
   const prefijo = perfilActual?.codigo_pais || '+569';
+  const cantDivisiones = nuevoEvento.cantidad_ligas || 1;
+  const cuposPorLiga = nuevoEvento.cupos_por_liga ||;
+
+  function cambiarCantidadLigas(num) {
+    setNuevoEvento({ ...nuevoEvento, cantidad_ligas: num });
+  }
+
+  function cambiarCupoDivision(idx, valor) {
+    const copia = [...cuposPorLiga];
+    copia[idx] = Number(valor) || 8;
+    setNuevoEvento({ ...nuevoEvento, cupos_por_liga: copia });
+  }
 
   return (
     <>
@@ -30,13 +42,8 @@ export function Modales({
             {nuevoEvento.formato === 'torneo' ? (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-gray-400 mb-1">Cupos (Hasta 64)</label>
-                  <select value={nuevoEvento.cupos_max} onChange={e => setNuevoEvento({ ...nuevoEvento, cupos_max: Number(e.target.value) })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-xs text-white font-bold">
-                    <option value={8}>8 Equipos</option>
-                    <option value={16}>16 Equipos</option>
-                    <option value={32}>32 Equipos</option>
-                    <option value={64}>64 Equipos</option>
-                  </select>
+                  <label className="block text-xs text-gray-400 mb-1">Cupos (Hasta 64+)</label>
+                  <input type="number" min="4" max="256" value={nuevoEvento.cupos_max} onChange={e => setNuevoEvento({ ...nuevoEvento, cupos_max: Number(e.target.value) })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3 py-2 text-xs text-white font-bold" />
                 </div>
                 <div>
                   <label className="block text-xs text-gray-400 mb-1">Brackets</label>
@@ -47,17 +54,53 @@ export function Modales({
                 </div>
               </div>
             ) : (
-              <div>
-                <label className="block text-xs text-purple-300 font-bold mb-1">Enfrentamientos de Liga</label>
+              <div className="space-y-3 bg-[#0B0E14] p-3.5 rounded-2xl border border-purple-500/30">
+                <div>
+                  <label className="block text-xs text-purple-300 font-bold mb-1">Enfrentamientos de Liga</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, liga_vueltas: 'Solo Ida' })} className={`py-2 rounded-xl font-black text-xs border ${nuevoEvento.liga_vueltas === 'Solo Ida' ? 'bg-purple-600 text-white border-purple-400' : 'bg-[#131822] border-[#1E2634] text-gray-400'}`}>Solo Ida</button>
+                    <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, liga_vueltas: 'Ida y Vuelta' })} className={`py-2 rounded-xl font-black text-xs border ${nuevoEvento.liga_vueltas === 'Ida y Vuelta' ? 'bg-purple-600 text-white border-purple-400' : 'bg-[#131822] border-[#1E2634] text-gray-400'}`}>Ida y Vuelta</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-cyan-300 font-bold mb-1">Dividir Liga en Grupos / Divisiones</label>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4].map(n => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => cambiarCantidadLigas(n)}
+                        className={`py-1.5 rounded-lg text-xs font-black border ${cantDivisiones === n ? 'bg-[#00F0FF] text-black border-[#00F0FF]' : 'bg-[#131822] border-white/10 text-gray-400'}`}
+                      >
+                        {n === 1 ? '1 Unica' : `${n} Ligas`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, liga_vueltas: 'Solo Ida' })} className={`py-2 rounded-xl font-black text-xs border ${nuevoEvento.liga_vueltas === 'Solo Ida' ? 'bg-purple-600 text-white border-purple-400' : 'bg-[#0B0E14] border-[#1E2634] text-gray-400'}`}>Solo Ida</button>
-                  <button type="button" onClick={() => setNuevoEvento({ ...nuevoEvento, liga_vueltas: 'Ida y Vuelta' })} className={`py-2 rounded-xl font-black text-xs border ${nuevoEvento.liga_vueltas === 'Ida y Vuelta' ? 'bg-purple-600 text-white border-purple-400' : 'bg-[#0B0E14] border-[#1E2634] text-gray-400'}`}>Ida y Vuelta</button>
+                  {Array.from({ length: cantDivisiones }).map((_, idx) => (
+                    <div key={idx}>
+                      <label className="block text-[10px] text-gray-400 font-bold mb-0.5">
+                        {cantDivisiones === 1 ? 'Cupos de Equipos' : `Liga ${idx + 1} (Equipos)`}
+                      </label>
+                      <input
+                        type="number"
+                        min="2"
+                        max="128"
+                        value={cuposPorLiga[idx] || 10}
+                        onChange={e => cambiarCupoDivision(idx, e.target.value)}
+                        className="w-full bg-[#131822] border border-purple-500/40 rounded-lg px-2.5 py-1.5 text-xs text-white font-bold"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Nombre del Evento</label>
+              <label className="block text-xs text-gray-400 mb-1">Nombre Base del Evento</label>
               <input required placeholder="Ej. Liga Mobile Legends 5vs5" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({ ...nuevoEvento, titulo: e.target.value })} className="w-full bg-[#0B0E14] border border-[#2A3447] rounded-xl px-3.5 py-2.5 text-sm text-white" />
             </div>
 
@@ -105,7 +148,7 @@ export function Modales({
                 <ShieldAlert className="w-10 h-10 text-amber-400 mx-auto" />
                 <h4 className="font-black text-base text-white">No tienes un equipo constituido</h4>
                 <p className="text-xs text-gray-300">
-                  En <b>DALEPLAYGO</b> solo pueden participar equipos creados oficialmente en la plataforma (con su codigo y roster). No se permiten nombres ficticios.
+                  En <b>DALEPLAYGO</b> solo pueden participar equipos creados oficialmente en la plataforma. No se permiten nombres ficticios.
                 </p>
                 <button type="button" onClick={() => { setModalInscribir(null); irACrearEquipo(); }} className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-[#07090F] font-black text-xs flex items-center justify-center gap-1.5">
                   <Users className="w-4 h-4" /> Ir a Crear o Unirme a un Equipo
